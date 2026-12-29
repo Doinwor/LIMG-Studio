@@ -133,6 +133,19 @@ public class StudioApp {
             JPanel tb = new JPanel(new FlowLayout(FlowLayout.LEFT,8,6));
             tb.setBackground(new Color(243,246,250));
             tb.setBorder(new CompoundBorder(new MatteBorder(0,0,1,0,new Color(200,208,220)), new EmptyBorder(2,6,2,6)));
+            if (limgIcon != null) {
+                Image small = ((ImageIcon)limgIcon).getImage().getScaledInstance(20,20,Image.SCALE_SMOOTH);
+                JLabel logo = new JLabel(new ImageIcon(small));
+                logo.setToolTipText("LIMG Studio");
+                tb.add(logo);
+            }
+            JLabel brand = new JLabel("LIMG Studio");
+            brand.setFont(new Font("Segoe UI", Font.BOLD, 13));
+            brand.setForeground(new Color(40,70,110));
+            tb.add(brand);
+            JSeparator sep = new JSeparator(SwingConstants.VERTICAL);
+            sep.setPreferredSize(new Dimension(2, 22));
+            tb.add(sep);
             tb.add(toolBtn("Главная",()->showHome()));
             tb.add(toolBtn("Открыть фото",()->chooseSourceImage()));
             tb.add(toolBtn("Открыть .LIMG",()->openLimg()));

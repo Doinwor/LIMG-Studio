@@ -25,7 +25,7 @@ import javax.net.ssl.SSLContext;
  * Алгоритмы конвертации не затрагиваются.
  */
 public final class Installer {
-    public static final String VERSION = "3.1.2";
+    public static final String VERSION = "3.1.3";
     public static final String APP_NAME = "LIMG Studio";
     public static final String PROG_ID = "LIMG.Image";
 
