@@ -166,6 +166,18 @@
             </details>
 
             <details>
+              <summary>Windows 7: Java падает с ошибкой EXCEPTION_ACCESS_VIOLATION в ntdll.dll (hs_err_pid...)</summary>
+              <p>Это краш самой Java-машины на конкретной системе (часто старая/проблемная системная Oracle JRE 8uXXX), а не ошибка LIMG Studio.</p>
+              <p><b>Решение:</b> используйте рекомендуемую Temurin JRE 8 x86 (32-bit) из папки <code>runtime\jre8</code>.</p>
+              <ol>
+                <li>Скачайте ZIP <code>OpenJDK8U-jre_x86-32_windows_hotspot_8u472b08.zip</code> (Temurin 8, Windows x86, JRE).</li>
+                <li>Распакуйте в <code>runtime\</code> и переименуйте папку в <code>jre8</code>, чтобы было <code>runtime\jre8\bin\java.exe</code>.</li>
+                <li>Запустите <code>run.cmd</code> — он первым делом использует <code>runtime\jre8</code> и покажет строку <code>Using Java: ...</code>.</li>
+              </ol>
+              <p>Так LIMG Studio будет работать на собственной совместимой Java, даже если в системе стоит проблемная Java.</p>
+            </details>
+
+            <details>
               <summary>Двойной клик по .limg не открывает LIMG Studio</summary>
               <p>Откройте LIMG Studio и нажмите <b>«Установка и формат .LIMG»</b>. Это пропишет ассоциацию в HKCU (без прав администратора).</p>
               <p>На Windows 8/10/11 Windows может не дать перехватить ассоциацию автоматически (защита UserChoice). Тогда вручную: ПКМ по файлу <code>.limg</code> → <b>Открыть с помощью</b> → выбрать LIMG Studio → <b>Всегда</b>.</p>
@@ -219,6 +231,11 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.1</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">run.cmd показывает выбранную Java, уточнены инструкции по проблемам Java на Windows 7 (краш системной Oracle JRE), мелкие улучшения совместимости.</td>
+                </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
