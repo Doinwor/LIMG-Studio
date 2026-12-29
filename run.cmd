@@ -1,0 +1,74 @@
+@echo off
+setlocal EnableExtensions
+cd /d "%~dp0"
+echo Starting LIMG Studio...
+
+set "JAVA_EXE="
+
+rem 1) Bundled portable runtime (installed by setup or auto-downloaded)
+if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+
+rem 2) JAVA_HOME
+if not defined JAVA_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+
+rem 3) PATH
+if not defined JAVA_EXE for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JAVA_EXE set "JAVA_EXE=%%J"
+
+rem 4) Registry (64-bit + 32-bit WOW6432Node + HKCU)
+if not defined JAVA_EXE (
+  for /f "tokens=2,*" %%A in ('reg query "HKLM\SOFTWARE\JavaSoft\Java Runtime Environment" /s /v JavaHome 2^>nul ^| findstr /i "JavaHome"') do (
+    if not defined JAVA_EXE if exist "%%~B\bin\java.exe" set "JAVA_EXE=%%~B\bin\java.exe"
+  )
+)
+if not defined JAVA_EXE (
+  for /f "tokens=2,*" %%A in ('reg query "HKLM\SOFTWARE\WOW6432Node\JavaSoft\Java Runtime Environment" /s /v JavaHome 2^>nul ^| findstr /i "JavaHome"') do (
+    if not defined JAVA_EXE if exist "%%~B\bin\java.exe" set "JAVA_EXE=%%~B\bin\java.exe"
+  )
+)
+if not defined JAVA_EXE (
+  for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\JavaSoft\Java Runtime Environment" /s /v JavaHome 2^>nul ^| findstr /i "JavaHome"') do (
+    if not defined JAVA_EXE if exist "%%~B\bin\java.exe" set "JAVA_EXE=%%~B\bin\java.exe"
+  )
+)
+
+rem 5) Common install locations, including 32-bit Java 8
+if not defined JAVA_EXE (
+  for %%J in (
+    "%ProgramFiles(x86)%\Common Files\Oracle\Java\java8path\java.exe"
+    "%ProgramFiles%\Common Files\Oracle\Java\java8path\java.exe"
+  ) do if not defined JAVA_EXE if exist %%~J set "JAVA_EXE=%%~J"
+)
+if not defined JAVA_EXE (
+  for /d %%D in ("%ProgramFiles(x86)%\Java\jre*" "%ProgramFiles%\Java\jre*" "%ProgramFiles(x86)%\Java\jdk*" "%ProgramFiles%\Java\jdk*" "%ProgramFiles(x86)%\Eclipse Adoptium\jre*" "%ProgramFiles%\Eclipse Adoptium\jre*" "%ProgramFiles(x86)%\Eclipse Adoptium\jdk*" "%ProgramFiles%\Eclipse Adoptium\jdk*" "%ProgramFiles(x86)%\AdoptOpenJDK\jre*" "%ProgramFiles%\AdoptOpenJDK\jre*") do (
+    if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
+  )
+)
+
+rem 6) Auto-download 32-bit JRE 8 (works on Windows 7-11, 32/64-bit)
+if not defined JAVA_EXE if exist "%~dp0tools\ensure-java.vbs" (
+  echo Java not found. Preparing 32-bit Java 8...
+  cscript //nologo "%~dp0tools\ensure-java.vbs"
+  if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+)
+
+if not defined JAVA_EXE (
+  echo.
+  echo Java not found and automatic setup failed.
+  echo Install 32-bit JRE 8 for Windows 7, or Java 8+ for Windows 8-11.
+  echo You can also place JRE zip as: "%~dp0runtime\jre8-download.zip" and run again.
+  echo Manual download: https://adoptium.net/temurin/releases/?version=8^&os=windows^&arch=x86^&package=jre
+  echo.
+  pause
+  exit /b 1
+)
+
+for %%J in ("%JAVA_EXE%") do set "JAVA_EXE=%%~fJ"
+
+rem -Dsun.java2d.d3d=false avoids Direct3D rendering issues on old drivers / RDP / virtual GPUs
+"%JAVA_EXE%" -Dsun.java2d.d3d=false -jar "%~dp0LIMGStudio.jar" %*
+if errorlevel 1 (
+  echo.
+  echo LIMG Studio exited with an error. See the message above.
+  echo.
+  pause
+)

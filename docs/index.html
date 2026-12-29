@@ -1,0 +1,205 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LIMG Studio — компактный формат картинок .limg</title>
+  <style>
+    :root{
+      --bg:#dbe8f6; --bg2:#c7d8ea; --win:#f3f7fb; --win2:#e8eff7; --line:#8ea6bf;
+      --line2:#b8c9da; --text:#1f2d3a; --muted:#4f6478; --blue:#2f6fb3; --blue2:#1f5ea5;
+      --green:#4d9a3a; --shadow:0 2px 10px rgba(20,40,60,.18);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);
+      background:linear-gradient(180deg,#eef5fc 0%,var(--bg) 35%,var(--bg2) 100%);}
+    a{color:var(--blue2)}
+    .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
+    .window{background:var(--win);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
+    .titlebar{padding:10px 14px;color:#fff;font-weight:600;font-size:15px;
+      background:linear-gradient(180deg,#6ea7df 0%,#3a7fc4 45%,#2a6db4 55%,#5a95d0 100%);
+      border-bottom:1px solid #2a5f96;text-shadow:0 1px 1px rgba(0,0,0,.35);}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(180deg,#f7fbff,#e7eff8);border-bottom:1px solid var(--line2)}
+    .btn{display:inline-block;padding:8px 14px;border:1px solid #7f97af;border-radius:4px;
+      background:linear-gradient(180deg,#fbfdff,#dfeaf5);color:#18324a;text-decoration:none;font-size:14px;box-shadow:inset 0 1px 0 #fff}
+    .btn:hover{background:linear-gradient(180deg,#ffffff,#eaf3fb)}
+    .btn.primary{border-color:#4f8d3f;background:linear-gradient(180deg,#8fd07a,#5ea84a);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+    .btn.primary:hover{background:linear-gradient(180deg,#9ad886,#69b454)}
+    .content{padding:22px}
+    .hero{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;align-items:start}
+    @media (max-width:800px){.hero{grid-template-columns:1fr}}
+    h1{margin:0 0 8px;font-size:34px;color:#244a72}
+    .lead{margin:0 0 14px;font-size:17px;line-height:1.55;color:#31485d}
+    .note{padding:12px 14px;background:#fffbe6;border:1px solid #eadf9a;border-radius:4px;color:#5a5330;margin:14px 0}
+    .panel{background:var(--win2);border:1px solid var(--line2);border-radius:6px;padding:16px}
+    .panel h3{margin:0 0 10px;color:#2a557d;font-size:16px}
+    .panel ul{margin:0;padding-left:20px;line-height:1.7}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:16px;min-height:140px}
+    .card h3{margin:0 0 8px;color:#2a557d}
+    .card p{margin:0;color:var(--muted);line-height:1.6}
+    .section{margin-top:18px}
+    .section h2{margin:0 0 10px;font-size:22px;color:#244a72}
+    .steps{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:16px 18px}
+    .steps ol,.steps ul{margin:0;padding-left:22px;line-height:1.8}
+    code,pre{font-family:Consolas,"Courier New",monospace}
+    pre{margin:10px 0;padding:12px;background:#f7fafc;border:1px solid #d3deea;border-radius:4px;overflow:auto}
+    .faq details{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:10px 14px;margin:10px 0}
+    .faq summary{cursor:pointer;font-weight:600;color:#2a557d}
+    .faq p,.faq li{line-height:1.7;color:#334a5f}
+    .footer{padding:14px 18px;color:#567089;font-size:13px;border-top:1px solid var(--line2);background:#eef4fa}
+    .small{font-size:13px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="window">
+      <div class="titlebar">LIMG Studio — конвертер и просмотрщик формата .limg</div>
+      <div class="toolbar">
+        <a class="btn primary" href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">Скачать LIMGStudio.jar</a>
+        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">Скачать проект (ZIP)</a>
+        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio">Репозиторий GitHub</a>
+        <a class="btn" href="#install">Установка</a>
+        <a class="btn" href="#troubleshooting">Решение проблем</a>
+      </div>
+      <div class="content">
+        <div class="hero">
+          <div>
+            <h1>LIMG Studio</h1>
+            <p class="lead">
+              Свой формат <b>.limg</b>, в котором картинка весит <b>намного меньше</b>, чем обычно,
+              а качество остаётся плюс-минус нормальным. Изначально формат сделан именно для этого —
+              чтобы удобно хранить и передавать изображения без лишнего веса.
+            </p>
+            <div class="note">
+              <b>Простыми словами:</b> берёте обычное фото → конвертируете в <code>.limg</code> → получаете маленький файл,
+              который можно открыть в LIMG Studio и при необходимости экспортировать обратно в PNG.
+            </div>
+            <p class="small">Работает на Windows 7–11 (32/64-bit). Для старых систем есть авто-установка Java 8.</p>
+          </div>
+          <div class="panel">
+            <h3>Что внутри</h3>
+            <ul>
+              <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code></li>
+              <li>Просмотр <code>.limg</code> двойным кликом</li>
+              <li>Экспорт обратно в PNG</li>
+              <li>Мастер установки и привязка формата</li>
+              <li>Портативный запуск через <code>run.cmd</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <h3>Меньше вес</h3>
+            <p>Главная цель формата — уменьшить размер файла картинки, чтобы её легче было хранить, отправлять и держать в коллекции.</p>
+          </div>
+          <div class="card">
+            <h3>Нормальное качество</h3>
+            <p>Формат ориентирован на разумный баланс: файл маленький, а картинка остаётся визуально понятной и пригодной для просмотра.</p>
+          </div>
+          <div class="card">
+            <h3>Для старых Windows</h3>
+            <p>Проект рассчитан и на Windows 7 32-bit. Если Java нет, запуск/установка умеют подсказывать и подтягивать нужную Java 8 x86.</p>
+          </div>
+        </div>
+
+        <div class="section" id="install">
+          <h2>Как скачать и запустить</h2>
+          <div class="steps">
+            <ol>
+              <li>Скачайте <a href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">проект ZIP</a> (рекомендуется) или только <a href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">LIMGStudio.jar</a>.</li>
+              <li>Распакуйте папку в любое место (например, <code>D:\LIMG-Studio</code> или флешка).</li>
+              <li>Запустите <code>run.cmd</code>.</li>
+              <li>Если Java не установлена, скрипт сам попробует скачать <b>32-bit Java 8</b> (Temurin JRE 8 x86), проверит SHA-256 и запустит LIMG Studio.</li>
+              <li>В программе нажмите <b>«Установка и формат .LIMG»</b>, если хотите полноценную установку в систему (ярлык в Пуск, иконка, открытие .limg двойным кликом).</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Требования</h2>
+          <div class="steps">
+            <ul>
+              <li><b>Windows 7 SP1 (32/64-bit):</b> нужна Java 8 (32-bit/x86). Java 11+ на Win7 не работает.</li>
+              <li><b>Windows 8 / 8.1 / 10 / 11:</b> Java 8 или новее.</li>
+              <li><b>Интернет:</b> нужен один раз для авто-загрузки Java. Можно установить и без интернета вручную.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="section" id="troubleshooting">
+          <h2>Решение проблем</h2>
+          <div class="faq">
+            <details open>
+              <summary>Windows 7 32-bit: пишет "Java not found" / не запускается</summary>
+              <p>Запускайте <code>run.cmd</code> (не двойным кликом по jar). Он ищет Java в системе и, если не находит, скачивает 32-bit Java 8 в <code>runtime\jre8</code>.</p>
+              <p>Если авто-загрузка не сработала (частая проблема на старой Win7 без TLS/обновлений):</p>
+              <ol>
+                <li>Скачайте <b>Temurin JRE 8 x86 (32-bit, ZIP)</b> — файл <code>OpenJDK8U-jre_x86-32_windows_hotspot_8u472b08.zip</code>.</li>
+                <li>Положите его как <code>E:\LIMG-Studio\runtime\jre8-download.zip</code> (или в папку вашей установки, путь <code>runtime\jre8-download.zip</code>).</li>
+                <li>Запустите <code>run.cmd</code> снова — он проверит SHA-256 и распакует автоматически.</li>
+              </ol>
+              <p><b>Ручная распаковка:</b> распакуйте zip в <code>runtime\</code>, переименуйте папку <code>jdk8u472-b08-jre</code> в <code>jre8</code>. Должно получиться <code>runtime\jre8\bin\javaw.exe</code>.</p>
+            </details>
+
+            <details>
+              <summary>Загрузка Java зависла / бесконечно "wait"</summary>
+              <p>Новая версия скрипта показывает прогресс и этапы (certutil/bitsadmin/PowerShell/распаковка). Если у вас старая версия скрипта — обновите <code>tools\ensure-java.vbs</code> и <code>run.cmd</code> из репозитория.</p>
+              <p>Если зависло на распаковке Windows Shell: закройте окно, удалите битую папку <code>runtime\jre8</code>, оставьте скачанный <code>jre8-download.zip</code> и запустите <code>run.cmd</code> снова. Или распакуйте вручную (см. пункт выше).</p>
+            </details>
+
+            <details>
+              <summary>При ручной установке Java пишет "процессор не поддерживается"</summary>
+              <p>Обычно это означает, что скачана неподходящая версия Java. Для Windows 7 32-bit нужна именно <b>32-bit (x86) JRE 8</b>, не 64-bit и не Java 11/17/21. Скачивайте пакет <b>Windows x86 JRE</b> (ZIP) с Adoptium. Если на очень старом CPU и эта сборка не подойдёт — попробуйте Azul Zulu JRE 8 x86 (32-bit ZIP).</p>
+            </details>
+
+            <details>
+              <summary>Двойной клик по .limg не открывает LIMG Studio</summary>
+              <p>Откройте LIMG Studio и нажмите <b>«Установка и формат .LIMG»</b>. Это пропишет ассоциацию в HKCU (без прав администратора).</p>
+              <p>На Windows 8/10/11 Windows может не дать перехватить ассоциацию автоматически (защита UserChoice). Тогда вручную: ПКМ по файлу <code>.limg</code> → <b>Открыть с помощью</b> → выбрать LIMG Studio → <b>Всегда</b>.</p>
+              <p>После этого нажмите F5 в Проводнике для обновления иконок.</p>
+            </details>
+
+            <details>
+              <summary>Иконка .limg не обновилась</summary>
+              <p>Нажмите F5 в Проводнике. Мастер установки также выполняет обновление кэша иконок (Win7/Win8+/Win11). Если иконка старая — повторите установку формата из программы.</p>
+            </details>
+
+            <details>
+              <summary>Ошибка "Недостаточно памяти" на 32-bit системе</summary>
+              <p>32-bit Java имеет меньший лимит памяти. Закройте другие программы, попробуйте картинку меньшего размера. Встроенное превью ограничено по размеру, но исходная конвертация всё равно может требовать память. Экспорт PNG в полном разрешении тоже потребляет память на время рендера.</p>
+            </details>
+
+            <details>
+              <summary>Чёрный экран / артефакты / проблемы на RDP или старом GPU</summary>
+              <p>Используйте <code>run.cmd</code> или установленный лаунчер — они запускают Java с <code>-Dsun.java2d.d3d=false</code>, что обходит проблемы Direct3D на старых драйверах, RDP и виртуальных видеокартах.</p>
+            </details>
+
+            <details>
+              <summary>Windows защищает запуск / SmartScreen</summary>
+              <p>Это обычная ситуация для небольших проектов без платной подписи. Проверьте исходники в репозитории, соберите сами через <code>build.cmd</code> или запустите через <code>run.cmd</code>.</p>
+            </details>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>Для разработчиков</h2>
+          <div class="steps">
+            <p style="margin-top:0">Сборка (нужен JDK 8+):</p>
+            <pre>build.cmd</pre>
+            <p>Запуск:</p>
+            <pre>run.cmd</pre>
+            <p>Репозиторий открыт — можно дорабатывать формат, UI, установщик и совместимость.</p>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        LIMG Studio / .limg — формат для картинок меньшего размера при нормальном качестве.
+        <span style="float:right">Windows 7–11 • 32/64-bit</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

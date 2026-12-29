@@ -1,0 +1,9 @@
+out/
+sources.txt
+runtime/
+*.zip
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+_fixinst*.py
