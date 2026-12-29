@@ -195,6 +195,56 @@
         </div>
 
         <div class="section">
+          <h2>Автообновление</h2>
+          <div class="steps">
+            <ul>
+              <li>При запуске LIMG Studio проверяет на GitHub, есть ли новая версия.</li>
+              <li>Если версия отличается, программа покажет окно с описанием изменений и предложит обновиться.</li>
+              <li>Обновление скачивается и устанавливается автоматически, после чего приложение перезапускается.</li>
+              <li>Если вы открывали файл <code>.limg</code> двойным кликом, после обновления он откроется снова.</li>
+              <li>Проверить обновление вручную можно в меню: <b>Установка → Проверить обновления...</b></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="section" id="versions">
+          <h2>История версий</h2>
+          <div class="steps" style="padding:0;overflow:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:14px">
+              <thead>
+                <tr style="background:#e7eff8;color:#244a72">
+                  <th style="text-align:left;padding:10px 12px;border-bottom:1px solid #c4d3e2">Версия</th>
+                  <th style="text-align:left;padding:10px 12px;border-bottom:1px solid #c4d3e2">Дата</th>
+                  <th style="text-align:left;padding:10px 12px;border-bottom:1px solid #c4d3e2">Что изменилось</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.0</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Автообновление через GitHub, показ версии в окне, пункт «Проверить обновления», перезапуск после обновления с повторным открытием файла.</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.0</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Мастер установки, авто-загрузка 32-bit Java 8 для Windows 7, привязка формата .limg, портативный запуск, исправления совместимости Win7–Win11 (32/64-bit).</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>2.0</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Формат LIMG v2: палитра, индексация цветов, улучшенное сжатие.</td>
+                </tr>
+                <tr>
+                  <td style="padding:10px 12px"><b>1.0</b></td>
+                  <td style="padding:10px 12px">2026</td>
+                  <td style="padding:10px 12px">Первая версия: конвертация в .limg, просмотр, экспорт PNG. Идея — картинки меньше по размеру при нормальном качестве.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="section">
           <h2>Для разработчиков</h2>
           <div class="steps">
             <p style="margin-top:0">Сборка (нужен JDK 8+):</p>

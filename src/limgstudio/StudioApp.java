@@ -13,8 +13,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class StudioApp {
     private final JFrame frame;
     private final MainPanel panel;
+    private File openedArgFile = null;
     public StudioApp(String[] args) {
-        frame = new JFrame("LIMG Studio v3");
+        frame = new JFrame("LIMG Studio v3  •  v" + Updater.APP_VERSION);
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setMinimumSize(new Dimension(1000, 700));
         frame.setSize(1240, 820);
@@ -27,9 +28,11 @@ public class StudioApp {
         if (args != null && args.length > 0) {
             File f = new File(args[0]);
             if (f.exists() && f.getName().toLowerCase().endsWith(".limg")) {
+                openedArgFile = f;
                 panel.openLimgFile(f);
             }
         }
+        Updater.checkAsync(frame, openedArgFile);
     }
     private void setupKeys() {
         InputMap im = panel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW); ActionMap am = panel.getActionMap();
@@ -65,6 +68,7 @@ public class StudioApp {
         double zoom=1.0, panX=0, panY=0; Point lastDrag=null; boolean showOriginalCompare=false;
         volatile int outBytes=0; volatile double similarity=0; final AtomicBoolean stopFlag=new AtomicBoolean(false); long convStartMs=0,convEndMs=0;
         String status="Готово";
+        File openedLimgFile = null;
         final JComboBox<String> cbMode = new JComboBox<String>(new String[]{"АВТО (рекомендуется)","Ручной"});
         final JCheckBox cbMin = new JCheckBox("Минимальный размер (ультра-сжатие)");
         final JComboBox<String> cbTarget = new JComboBox<String>(new String[]{"10 KB","20 KB","35 KB","60 KB","100 KB","150 KB"});
@@ -111,9 +115,11 @@ public class StudioApp {
             JMenuItem ex=new JMenuItem("Выход"); ex.addActionListener(e->System.exit(0));
             file.add(home); file.addSeparator(); file.add(o1); file.add(o2); file.addSeparator(); file.add(s1); file.add(e1); file.addSeparator(); file.add(ex);
             JMenu tools=new JMenu("Установка");
-            JMenuItem setup=new JMenuItem("Установить LIMG Studio..."); setup.addActionListener(e->installFormat());
+            JMenuItem setup=new JMenuItem("Установить / обновить LIMG Studio..."); setup.addActionListener(e->installFormat());
             JMenuItem uninstall=new JMenuItem("Удалить LIMG Studio..."); uninstall.addActionListener(e->uninstallApp());
-            tools.add(setup); tools.add(uninstall);
+            JMenuItem upd=new JMenuItem("Проверить обновления..."); upd.addActionListener(e->checkUpdatesManual());
+            JMenuItem about=new JMenuItem("О программе"); about.addActionListener(e->showAbout());
+            tools.add(setup); tools.add(uninstall); tools.addSeparator(); tools.add(upd); tools.add(about);
             JMenu view=new JMenu("Вид");
             JMenuItem z1=new JMenuItem("Увеличить"); z1.addActionListener(e->{zoom*=1.2; repaint();});
             JMenuItem z2=new JMenuItem("Уменьшить"); z2.addActionListener(e->{zoom/=1.2; repaint();});
@@ -151,7 +157,7 @@ public class StudioApp {
             cardsP.add(actionCard("Установка и формат .LIMG", "Установить студию на компьютер, Java и формат .LIMG", gearIcon(), ()->installFormat()));
             home.add(cardsP, BorderLayout.CENTER);
 
-            JLabel foot = new JLabel("Формат: .limg (LIMG v3 Hybrid). Мастер установки настроит Java, иконку и открытие .limg на любой Windows 7-11.");
+            JLabel foot = new JLabel("Формат: .limg (LIMG v3 Hybrid)  •  Версия " + Updater.APP_VERSION + "  •  Windows 7-11 (32/64-bit)");
             foot.setBorder(new EmptyBorder(0,30,20,30)); foot.setForeground(new Color(70,85,105)); home.add(foot, BorderLayout.SOUTH);
             return home;
         }
@@ -231,7 +237,7 @@ public class StudioApp {
         void showHome(){ cards.show(root,"home"); status="Главное меню"; repaint(); }
         void chooseSourceImage(){ JFileChooser fc=new JFileChooser(); fc.setDialogTitle("Выберите фото"); fc.setFileFilter(new FileNameExtensionFilter("Изображения (JPG, PNG, BMP, WEBP)", "jpg","jpeg","png","bmp","webp")); if(fc.showOpenDialog(frame)==JFileChooser.APPROVE_OPTION){ try{ File f=fc.getSelectedFile(); BufferedImage img=ImageIO.read(f); if(img==null) throw new IllegalArgumentException("Не удалось прочитать изображение"); sourceFile=f; sourceImage=img; sourceForCompare=img; viewImage=null; viewRender=null; previewRender=null; zoom=1; panX=0; panY=0; lblSource.setText("Источник: "+f.getName()+" ("+img.getWidth()+"x"+img.getHeight()+")"); cards.show(root,"convert"); updateInfo(); status="Фото загружено"; repaint(); }catch(Exception ex){ showError("Ошибка загрузки",ex);} } }
         void openLimg(){ JFileChooser fc=new JFileChooser(); fc.setDialogTitle("Открыть .limg"); fc.setFileFilter(new FileNameExtensionFilter("LIMG image (*.limg)", "limg")); if(fc.showOpenDialog(frame)==JFileChooser.APPROVE_OPTION){ openLimgFile(fc.getSelectedFile()); } }
-        void openLimgFile(File file){ try{ Object img=LimgIO.readAny(file); viewImage=img; int[] ps=previewSize(getW(img),getH(img)); previewRender=renderAny(img,ps[0],ps[1]); viewRender=previewRender; zoom=1; panX=0; panY=0; showOriginalCompare=false; cards.show(root,"viewer"); status="Открыт .limg"; updateInfo(); repaint(); }catch(Exception ex){ showError("Ошибка открытия",ex);} }
+        void openLimgFile(File file){ try{ Object img=LimgIO.readAny(file); viewImage=img; int[] ps=previewSize(getW(img),getH(img)); previewRender=renderAny(img,ps[0],ps[1]); viewRender=previewRender; zoom=1; panX=0; panY=0; showOriginalCompare=false; openedLimgFile = file; cards.show(root,"viewer"); status="Открыт .limg"; updateInfo(); repaint(); }catch(Exception ex){ showError("Ошибка открытия",ex);} }
         void saveLimg(){ Object img = (workingV3!=null?workingV3:viewImage); if(img==null){ JOptionPane.showMessageDialog(frame,"Нет изображения для сохранения."); return; } JFileChooser fc=new JFileChooser(); fc.setSelectedFile(new File(suggestName()+".limg")); fc.setFileFilter(new FileNameExtensionFilter("LIMG image (*.limg)", "limg")); if(fc.showSaveDialog(frame)==JFileChooser.APPROVE_OPTION){ try{ File f=fc.getSelectedFile(); if(!f.getName().toLowerCase().endsWith(".limg")) f=new File(f.getParentFile(),f.getName()+".limg"); if(img instanceof LimgV3Image) LimgV3IO.write((LimgV3Image)img,f); else if(img instanceof LimgV2Image) LimgV2IO.write((LimgV2Image)img,f); else { JOptionPane.showMessageDialog(frame,"Этот формат нельзя сохранить здесь."); return; } status="Сохранено: "+f.getName(); JOptionPane.showMessageDialog(frame,"Сохранено:\n"+f.getAbsolutePath()+"\nРазмер: "+String.format("%.1f KB",f.length()/1024.0)); }catch(Exception ex){ showError("Ошибка сохранения",ex);} } repaint(); }
         void exportPng(){ Object img=(viewImage!=null?viewImage:workingV3); if(img==null){ JOptionPane.showMessageDialog(frame,"Нет изображения для экспорта."); return; } int refW=getW(img), refH=getH(img); String[] options={"Оригинал ("+refW+"x"+refH+")","1080p","4K (3840)","Свое..."}; int choice=JOptionPane.showOptionDialog(frame,"Разрешение PNG","Экспорт PNG",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,null,options,options[0]); if(choice<0) return; int tw=refW,th=refH; if(choice==1){ th=1080; tw=Math.max(1,(int)Math.round((double)refW*1080.0/refH)); } else if(choice==2){ tw=3840; th=Math.max(1,(int)Math.round((double)refH*3840.0/refW)); } else if(choice==3){ String s=JOptionPane.showInputDialog(frame,"Ширина x Высота (например 1920x1080):", refW+"x"+refH); if(s==null) return; try{ String[] parts=s.toLowerCase().replace(" ","").split("x"); tw=Integer.parseInt(parts[0]); th=Integer.parseInt(parts[1]); }catch(Exception ex){ JOptionPane.showMessageDialog(frame,"Неверный формат"); return; } } JFileChooser fc=new JFileChooser(); fc.setSelectedFile(new File(suggestName()+"_"+tw+"x"+th+".png")); if(fc.showSaveDialog(frame)==JFileChooser.APPROVE_OPTION){ try{ File f=fc.getSelectedFile(); if(!f.getName().toLowerCase().endsWith(".png")) f=new File(f.getParentFile(),f.getName()+".png"); BufferedImage rendered=renderAny(img,tw,th); ImageIO.write(rendered,"png",f); status="PNG сохранен: "+f.getName(); JOptionPane.showMessageDialog(frame,"PNG сохранен:\n"+f.getAbsolutePath()); }catch(Exception ex){ showError("Ошибка экспорта",ex);} } repaint(); }
 
@@ -243,6 +249,21 @@ public class StudioApp {
                 return;
             }
             Installer.openWizard(frame);
+        }
+
+        private void checkUpdatesManual(){
+            Updater.checkManual(frame, openedLimgFile);
+        }
+
+        private void showAbout(){
+            JOptionPane.showMessageDialog(frame,
+                    "LIMG Studio\n" +
+                    "Версия: " + Updater.APP_VERSION + "\n\n" +
+                    "Формат .limg создан для того, чтобы картинки весили намного меньше\n" +
+                    "при приемлемом качестве.\n\n" +
+                    "GitHub: https://github.com/Doinwor/LIMG-Studio\n" +
+                    "Сайт: https://doinwor.github.io/LIMG-Studio/",
+                    "О программе", JOptionPane.INFORMATION_MESSAGE);
         }
 
         private void uninstallApp(){
