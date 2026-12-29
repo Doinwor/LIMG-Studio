@@ -25,7 +25,7 @@ import javax.net.ssl.SSLContext;
  * Алгоритмы конвертации не затрагиваются.
  */
 public final class Installer {
-    public static final String VERSION = "3.1.1";
+    public static final String VERSION = "3.1.2";
     public static final String APP_NAME = "LIMG Studio";
     public static final String PROG_ID = "LIMG.Image";
 
@@ -479,7 +479,7 @@ public final class Installer {
     /** Скрытый лаунчер: сначала встроенный JRE, потом динамический поиск Java */
     static String launcherVbs() {
         return "Option Explicit\n" +
-                "Dim fso, sh, here, jar, javaw, args, i, a, cmd, candidates, p, key, jh, cur, ensure\n" +
+                "Dim fso, sh, here, jar, javaw, sysJava, args, i, a, cmd, candidates, p, key, jh, cur, ensure, ver\n" +
                 "Set fso = CreateObject(\"Scripting.FileSystemObject\")\n" +
                 "Set sh = CreateObject(\"WScript.Shell\")\n" +
                 "here = fso.GetParentFolderName(WScript.ScriptFullName)\n" +
@@ -491,15 +491,21 @@ public final class Installer {
                 "javaw = \"\"\n" +
                 "p = fso.BuildPath(fso.BuildPath(here, \"runtime\"), \"jre8\\bin\\javaw.exe\")\n" +
                 "If fso.FileExists(p) Then javaw = p\n" +
-                "If javaw = \"\" Then javaw = findJava()\n" +
-                "If javaw = \"\" Then\n" +
-                "  ensure = fso.BuildPath(fso.BuildPath(here, \"tools\"), \"ensure-java.vbs\")\n" +
-                "  If fso.FileExists(ensure) Then\n" +
+                "If javaw = \"\" Then sysJava = findJava() Else sysJava = \"\"\n" +
+                "ensure = fso.BuildPath(fso.BuildPath(here, \"tools\"), \"ensure-java.vbs\")\n" +
+                "' На Windows 7 предпочитаем Temurin runtime, чтобы избежать крэшей некоторых Oracle JRE 8uXXX\n" +
+                "If javaw = \"\" And fso.FileExists(ensure) Then\n" +
+                "  On Error Resume Next\n" +
+                "  ver = sh.RegRead(\"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentVersion\")\n" +
+                "  On Error GoTo 0\n" +
+                "  If ver = \"6.1\" Or sysJava = \"\" Then\n" +
                 "    sh.Run \"cscript //nologo \"\"\" & ensure & \"\"\"\", 1, True\n" +
                 "    p = fso.BuildPath(fso.BuildPath(here, \"runtime\"), \"jre8\\bin\\javaw.exe\")\n" +
                 "    If fso.FileExists(p) Then javaw = p\n" +
                 "  End If\n" +
                 "End If\n" +
+                "If javaw = \"\" Then javaw = sysJava\n" +
+                "If javaw = \"\" Then javaw = findJava()\n" +
                 "If javaw = \"\" Then\n" +
                 "  MsgBox \"Java не найдена. Запустите run.cmd для автоматической загрузки Java 8 или установите Java 8 вручную.\", 16, \"LIMG Studio\"\n" +
                 "  WScript.Quit 1\n" +

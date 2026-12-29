@@ -174,7 +174,7 @@
                 <li>Распакуйте в <code>runtime\</code> и переименуйте папку в <code>jre8</code>, чтобы получилось <code>runtime\jre8\bin\java.exe</code>.</li>
                 <li>Запустите <code>run.cmd</code> — он первым делом использует <code>runtime\jre8</code> и покажет строку <code>Using Java: ...</code>.</li>
               </ol>
-              <p>Важно: <code>run.cmd</code> выбирает <code>runtime\jre8</code> только если эта папка есть. Если её нет, он может взять системную Oracle Java и снова упасть.</p>
+              <p>Начиная с v3.1.2 на Windows 7 <code>run.cmd</code>/установленный лаунчер сами пытаются скачать и использовать рекомендованную Temurin JRE 8 в <code>runtime\jre8</code> перед запуском проблемной системной Java.</p>
             </details>
 
             <details>
@@ -231,6 +231,11 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.2</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">На Windows 7 автоматически предпочитается/скачивается совместимая Temurin JRE 8 (обход крэшей Oracle JRE/t2k.dll). Улучшен лаунчер и диагностика.</td>
+                </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.1</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>

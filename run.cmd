@@ -4,52 +4,65 @@ cd /d "%~dp0"
 echo Starting LIMG Studio...
 
 set "JAVA_EXE="
+set "SYS_JAVA_EXE="
 
-rem 1) Bundled portable runtime (installed by setup or auto-downloaded)
+rem 1) Bundled portable runtime (preferred: compatible Temurin/OpenJDK)
 if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
 
 rem 2) JAVA_HOME
-if not defined JAVA_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+if not defined JAVA_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "SYS_JAVA_EXE=%JAVA_HOME%\bin\java.exe"
 
 rem 3) PATH
-if not defined JAVA_EXE for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined JAVA_EXE set "JAVA_EXE=%%J"
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE for /f "delims=" %%J in ('where java.exe 2^>nul') do if not defined SYS_JAVA_EXE set "SYS_JAVA_EXE=%%J"
 
 rem 4) Registry (64-bit + 32-bit WOW6432Node + HKCU)
-if not defined JAVA_EXE (
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE (
   for /f "tokens=2,*" %%A in ('reg query "HKLM\SOFTWARE\JavaSoft\Java Runtime Environment" /s /v JavaHome 2^>nul ^| findstr /i "JavaHome"') do (
-    if not defined JAVA_EXE if exist "%%~B\bin\java.exe" set "JAVA_EXE=%%~B\bin\java.exe"
+    if not defined SYS_JAVA_EXE if exist "%%~B\bin\java.exe" set "SYS_JAVA_EXE=%%~B\bin\java.exe"
   )
 )
-if not defined JAVA_EXE (
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE (
   for /f "tokens=2,*" %%A in ('reg query "HKLM\SOFTWARE\WOW6432Node\JavaSoft\Java Runtime Environment" /s /v JavaHome 2^>nul ^| findstr /i "JavaHome"') do (
-    if not defined JAVA_EXE if exist "%%~B\bin\java.exe" set "JAVA_EXE=%%~B\bin\java.exe"
+    if not defined SYS_JAVA_EXE if exist "%%~B\bin\java.exe" set "SYS_JAVA_EXE=%%~B\bin\java.exe"
   )
 )
-if not defined JAVA_EXE (
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE (
   for /f "tokens=2,*" %%A in ('reg query "HKCU\Software\JavaSoft\Java Runtime Environment" /s /v JavaHome 2^>nul ^| findstr /i "JavaHome"') do (
-    if not defined JAVA_EXE if exist "%%~B\bin\java.exe" set "JAVA_EXE=%%~B\bin\java.exe"
+    if not defined SYS_JAVA_EXE if exist "%%~B\bin\java.exe" set "SYS_JAVA_EXE=%%~B\bin\java.exe"
   )
 )
 
 rem 5) Common install locations, including 32-bit Java 8
-if not defined JAVA_EXE (
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE (
   for %%J in (
     "%ProgramFiles(x86)%\Common Files\Oracle\Java\java8path\java.exe"
     "%ProgramFiles%\Common Files\Oracle\Java\java8path\java.exe"
-  ) do if not defined JAVA_EXE if exist %%~J set "JAVA_EXE=%%~J"
+  ) do if not defined SYS_JAVA_EXE if exist %%~J set "SYS_JAVA_EXE=%%~J"
 )
-if not defined JAVA_EXE (
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE (
   for /d %%D in ("%ProgramFiles(x86)%\Java\jre*" "%ProgramFiles%\Java\jre*" "%ProgramFiles(x86)%\Java\jdk*" "%ProgramFiles%\Java\jdk*" "%ProgramFiles(x86)%\Eclipse Adoptium\jre*" "%ProgramFiles%\Eclipse Adoptium\jre*" "%ProgramFiles(x86)%\Eclipse Adoptium\jdk*" "%ProgramFiles%\Eclipse Adoptium\jdk*" "%ProgramFiles(x86)%\AdoptOpenJDK\jre*" "%ProgramFiles%\AdoptOpenJDK\jre*") do (
-    if not defined JAVA_EXE if exist "%%~D\bin\java.exe" set "JAVA_EXE=%%~D\bin\java.exe"
+    if not defined SYS_JAVA_EXE if exist "%%~D\bin\java.exe" set "SYS_JAVA_EXE=%%~D\bin\java.exe"
   )
 )
 
-rem 6) Auto-download 32-bit JRE 8 (works on Windows 7-11, 32/64-bit)
-if not defined JAVA_EXE if exist "%~dp0tools\ensure-java.vbs" (
+rem 6) On Windows 7, prefer recommended Temurin JRE 8 runtime (avoids crashes in some system Oracle JREs)
+if not defined JAVA_EXE (
+  for /f "tokens=4-5 delims=. " %%i in ('ver') do set WINVER=%%i.%%j
+)
+if not defined JAVA_EXE if "%WINVER%"=="6.1" if exist "%~dp0tools\ensure-java.vbs" (
+  echo Windows 7 detected. Preparing recommended 32-bit Java 8 runtime...
+  cscript //nologo "%~dp0tools\ensure-java.vbs"
+  if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+)
+
+rem 7) If no Java at all, download recommended runtime
+if not defined JAVA_EXE if not defined SYS_JAVA_EXE if exist "%~dp0tools\ensure-java.vbs" (
   echo Java not found. Preparing 32-bit Java 8...
   cscript //nologo "%~dp0tools\ensure-java.vbs"
   if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
 )
+
+if not defined JAVA_EXE if defined SYS_JAVA_EXE set "JAVA_EXE=%SYS_JAVA_EXE"
 
 if not defined JAVA_EXE (
   echo.
