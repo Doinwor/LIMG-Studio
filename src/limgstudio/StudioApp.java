@@ -81,6 +81,12 @@ public class StudioApp {
         final JButton btnConvert = new JButton("Конвертировать в .LIMG");
         final JButton btnStop = new JButton("Стоп");
         ImageIcon limgIcon = loadIcon();
+        // gallery
+        final DefaultListModel<File> galleryModel = new DefaultListModel<File>();
+        final JList<File> galleryList = new JList<File>(galleryModel);
+        final JLabel galleryPreview = new JLabel("", SwingConstants.CENTER);
+        final JLabel galleryInfo = new JLabel("Выберите папку с .limg файлами");
+        File galleryFolder = null;
 
         MainPanel(JFrame frame){
             this.frame=frame; setLayout(new BorderLayout(0,0)); setBackground(new Color(236,240,245));
@@ -88,6 +94,8 @@ public class StudioApp {
             root.add(buildHome(), "home");
             root.add(buildConverter(), "convert");
             root.add(buildViewer(), "viewer");
+            root.add(buildViewerHome(), "viewerHome");
+            root.add(buildGallery(), "gallery");
             add(root, BorderLayout.CENTER);
             add(buildStatus(), BorderLayout.SOUTH);
             cbTarget.setSelectedIndex(3); cbQuality.setSelectedIndex(2);
@@ -166,7 +174,7 @@ public class StudioApp {
 
             JPanel cardsP = new JPanel(new GridLayout(1,3,24,24)); cardsP.setOpaque(false); cardsP.setBorder(new EmptyBorder(20,30,30,30));
             cardsP.add(actionCard("Перевод картинки в наш формат", "Открыть фото и конвертировать в .LIMG", limgIcon, ()->{ cards.show(root,"convert"); chooseSourceImage(); }));
-            cardsP.add(actionCard("Вьювер .LIMG", "Открыть и просмотреть файл .LIMG", magnifierIcon(), ()->{ cards.show(root,"viewer"); openLimg(); }));
+            cardsP.add(actionCard("Вьювер .LIMG", "Открыть один файл или картотеку (папку/флешку)", magnifierIcon(), ()->showViewerHome()));
             cardsP.add(actionCard("Установка и формат .LIMG", "Установить студию на компьютер, Java и формат .LIMG", gearIcon(), ()->installFormat()));
             home.add(cardsP, BorderLayout.CENTER);
 
@@ -198,6 +206,177 @@ public class StudioApp {
             return new Icon(){ public int getIconWidth(){return 96;} public int getIconHeight(){return 96;} public void paintIcon(Component c,Graphics g0,int x,int y){ Graphics2D g=(Graphics2D)g0; g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setColor(new Color(120,140,165)); for(int i=0;i<8;i++){ double a=Math.PI*2*i/8; int cx=x+48+(int)(Math.cos(a)*22); int cy=y+48+(int)(Math.sin(a)*22); g.fillRoundRect(cx-8,cy-8,16,16,4,4);} g.fillOval(x+26,y+26,44,44); g.setColor(new Color(236,240,245)); g.fillOval(x+38,y+38,20,20); g.setColor(new Color(90,140,200)); g.fillRoundRect(x+52,y+58,28,22,6,6); g.setColor(Color.WHITE); g.setFont(new Font("Segoe UI",Font.BOLD,14)); g.drawString("L",x+61,y+74); }};
         }
 
+        private JComponent buildViewerHome(){
+            JPanel p = new JPanel(new BorderLayout());
+            p.setBackground(new Color(232,238,246));
+            JPanel header = new JPanel(); header.setOpaque(false); header.setLayout(new BoxLayout(header,BoxLayout.Y_AXIS)); header.setBorder(new EmptyBorder(26,30,10,30));
+            JLabel title = new JLabel("Вьювер .LIMG"); title.setFont(new Font("Segoe UI", Font.BOLD, 30)); title.setAlignmentX(0);
+            JLabel sub = new JLabel("Выберите, как открыть изображения"); sub.setFont(new Font("Segoe UI", Font.PLAIN, 15)); sub.setForeground(new Color(70,85,105)); sub.setAlignmentX(0);
+            header.add(title); header.add(Box.createVerticalStrut(6)); header.add(sub);
+            p.add(header, BorderLayout.NORTH);
+            JPanel cardsP = new JPanel(new GridLayout(1,2,24,24)); cardsP.setOpaque(false); cardsP.setBorder(new EmptyBorder(20,30,30,30));
+            cardsP.add(actionCard("Открыть один .LIMG", "Выбрать один файл .limg и открыть его в просмотрщике", magnifierIcon(), ()->{ cards.show(root,"viewer"); openLimg(); }));
+            cardsP.add(actionCard("Открыть картотеку", "Выбрать папку/флешку с .limg файлами и смотреть все подряд", galleryIcon(), ()->openGalleryFolder()));
+            p.add(cardsP, BorderLayout.CENTER);
+            JPanel bottom = new JPanel(new FlowLayout(FlowLayout.LEFT,10,10)); bottom.setOpaque(false);
+            JButton back = new JButton("Назад в меню"); back.addActionListener(e->showHome()); bottom.add(back);
+            p.add(bottom, BorderLayout.SOUTH);
+            return p;
+        }
+
+        private Icon galleryIcon(){
+            return new Icon(){ public int getIconWidth(){return 96;} public int getIconHeight(){return 96;} public void paintIcon(Component c,Graphics g0,int x,int y){ Graphics2D g=(Graphics2D)g0; g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(new Color(245,248,252)); g.fillRoundRect(x+6,y+16,36,30,4,4); g.fillRoundRect(x+48,y+16,36,30,4,4); g.fillRoundRect(x+6,y+52,36,30,4,4); g.fillRoundRect(x+48,y+52,36,30,4,4);
+                g.setColor(new Color(140,160,190)); g.drawRoundRect(x+6,y+16,36,30,4,4); g.drawRoundRect(x+48,y+16,36,30,4,4); g.drawRoundRect(x+6,y+52,36,30,4,4); g.drawRoundRect(x+48,y+52,36,30,4,4);
+                g.setColor(new Color(120,170,120)); g.fillOval(x+12,y+30,10,10); g.fillRect(x+10,y+38,28,6);
+                g.setColor(new Color(120,150,210)); g.fillOval(x+54,y+30,10,10); g.fillRect(x+52,y+38,28,6);
+                g.setColor(new Color(210,150,120)); g.fillOval(x+12,y+66,10,10); g.fillRect(x+10,y+74,28,6);
+                g.setColor(new Color(170,130,200)); g.fillOval(x+54,y+66,10,10); g.fillRect(x+52,y+74,28,6);
+            }};
+        }
+
+        private JComponent buildGallery(){
+            JPanel p = new JPanel(new BorderLayout());
+            p.setBackground(new Color(236,240,245));
+            JPanel top = new JPanel(new BorderLayout(10,0)); top.setBackground(new Color(240,244,248)); top.setBorder(new CompoundBorder(new MatteBorder(0,0,1,0,new Color(200,208,220)), new EmptyBorder(8,10,8,10)));
+            JPanel leftBtns = new JPanel(new FlowLayout(FlowLayout.LEFT,8,0)); leftBtns.setOpaque(false);
+            leftBtns.add(toolBtn("Назад",()->showViewerHome()));
+            leftBtns.add(toolBtn("Выбрать папку/флешку",()->openGalleryFolder()));
+            leftBtns.add(toolBtn("Открыть выбранный",()->openSelectedGalleryItem()));
+            leftBtns.add(toolBtn("Обновить",()->{ if(galleryFolder!=null) loadGallery(galleryFolder); }));
+            top.add(leftBtns, BorderLayout.WEST);
+            galleryInfo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            top.add(galleryInfo, BorderLayout.CENTER);
+            p.add(top, BorderLayout.NORTH);
+
+            galleryList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            galleryList.setBackground(new Color(250,252,255));
+            galleryList.setFixedCellHeight(56);
+            galleryList.setCellRenderer(new DefaultListCellRenderer(){
+                public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean isSelected,boolean cellHasFocus){
+                    JLabel l=(JLabel)super.getListCellRendererComponent(list,value,index,isSelected,cellHasFocus);
+                    if (value instanceof File){
+                        File f=(File)value;
+                        l.setText("<html><b>"+escapeHtmlSimple(f.getName())+"</b><br><span style='color:#667788'>"+String.format("%.1f KB", f.length()/1024.0)+"</span></html>");
+                        l.setIcon(fileIcon(f));
+                        l.setBorder(new EmptyBorder(4,8,4,8));
+                    }
+                    return l;
+                }
+            });
+            galleryList.addListSelectionListener(e->{ if(!e.getValueIsAdjusting()) previewSelectedGalleryItem(); });
+            galleryList.addMouseListener(new java.awt.event.MouseAdapter(){ public void mouseClicked(java.awt.event.MouseEvent e){ if(e.getClickCount()==2) openSelectedGalleryItem(); } });
+
+            JScrollPane listScroll = new JScrollPane(galleryList);
+            listScroll.setPreferredSize(new Dimension(360, 100));
+            listScroll.setBorder(new MatteBorder(0,0,0,1,new Color(200,208,220)));
+
+            galleryPreview.setVerticalTextPosition(SwingConstants.BOTTOM);
+            galleryPreview.setHorizontalTextPosition(SwingConstants.CENTER);
+            galleryPreview.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+            galleryPreview.setForeground(new Color(70,85,105));
+            JPanel previewWrap = new JPanel(new BorderLayout());
+            previewWrap.setBackground(new Color(214,222,232));
+            previewWrap.add(galleryPreview, BorderLayout.CENTER);
+            JLabel hint = new JLabel("Двойной клик по файлу — открыть в просмотрщике");
+            hint.setBorder(new EmptyBorder(8,10,8,10)); hint.setForeground(new Color(80,95,115));
+            previewWrap.add(hint, BorderLayout.SOUTH);
+
+            JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, listScroll, previewWrap);
+            split.setDividerLocation(360);
+            split.setBorder(null);
+            p.add(split, BorderLayout.CENTER);
+            return p;
+        }
+
+        private Icon fileIcon(File f){
+            return new Icon(){ public int getIconWidth(){return 36;} public int getIconHeight(){return 36;} public void paintIcon(Component c,Graphics g0,int x,int y){ Graphics2D g=(Graphics2D)g0; g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setColor(new Color(240,246,252)); g.fillRoundRect(x+4,y+2,28,32,4,4); g.setColor(new Color(130,160,200)); g.drawRoundRect(x+4,y+2,28,32,4,4); g.setColor(new Color(80,140,210)); g.setFont(new Font("Segoe UI",Font.BOLD,8)); g.drawString("LIMG",x+7,y+22); }};
+        }
+        private static String escapeHtmlSimple(String s){ return s==null?"":s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;"); }
+
+        void showViewerHome(){ cards.show(root,"viewerHome"); status="Вьювер .LIMG"; repaint(); }
+
+        void openGalleryFolder(){
+            JFileChooser fc = new JFileChooser(galleryFolder != null ? galleryFolder : (sourceFile!=null?sourceFile.getParentFile():new File(System.getProperty("user.home"))));
+            fc.setDialogTitle("Выберите папку или флешку с .limg файлами");
+            fc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            fc.setAcceptAllFileFilterUsed(false);
+            if (fc.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
+                loadGallery(fc.getSelectedFile());
+            }
+        }
+
+        void loadGallery(File folder){
+            galleryFolder = folder;
+            galleryModel.clear();
+            galleryPreview.setIcon(null);
+            galleryPreview.setText("Загрузка...");
+            galleryInfo.setText("Папка: " + folder.getAbsolutePath());
+            cards.show(root, "gallery");
+            final File dir = folder;
+            Thread t = new Thread(() -> {
+                File[] files = dir.listFiles((d,n)->n.toLowerCase().endsWith(".limg"));
+                if (files == null) files = new File[0];
+                java.util.Arrays.sort(files, (a,b)->a.getName().compareToIgnoreCase(b.getName()));
+                final File[] ff = files;
+                SwingUtilities.invokeLater(() -> {
+                    galleryModel.clear();
+                    for (File f : ff) galleryModel.addElement(f);
+                    galleryInfo.setText("Папка: " + dir.getAbsolutePath() + "   |   .limg файлов: " + ff.length);
+                    if (ff.length == 0) {
+                        galleryPreview.setIcon(null);
+                        galleryPreview.setText("В этой папке нет .limg файлов");
+                    } else {
+                        galleryList.setSelectedIndex(0);
+                    }
+                    status = "Картотека открыта";
+                    repaint();
+                });
+            }, "limg-gallery-scan");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        private void previewSelectedGalleryItem(){
+            File f = galleryList.getSelectedValue();
+            if (f == null) return;
+            galleryPreview.setIcon(null);
+            galleryPreview.setText("Загрузка превью...\n" + f.getName());
+            final File file = f;
+            Thread t = new Thread(() -> {
+                try {
+                    Object img = LimgIO.readAny(file);
+                    int[] ps = previewSize(getW(img), getH(img));
+                    int tw = Math.min(ps[0], 900);
+                    int th = Math.min(ps[1], 700);
+                    BufferedImage rendered = renderAny(img, tw, th);
+                    final ImageIcon icon = new ImageIcon(rendered);
+                    final String meta = f.getName() + "  (" + getW(img) + "x" + getH(img) + ", " + String.format("%.1f KB", f.length()/1024.0) + ")";
+                    SwingUtilities.invokeLater(() -> {
+                        if (galleryList.getSelectedValue() == file) {
+                            galleryPreview.setText(meta);
+                            galleryPreview.setIcon(icon);
+                        }
+                    });
+                } catch (Exception ex) {
+                    SwingUtilities.invokeLater(() -> {
+                        if (galleryList.getSelectedValue() == file) {
+                            galleryPreview.setIcon(null);
+                            galleryPreview.setText("Ошибка: " + ex.getMessage());
+                        }
+                    });
+                }
+            }, "limg-gallery-preview");
+            t.setDaemon(true);
+            t.start();
+        }
+
+        void openSelectedGalleryItem(){
+            File f = galleryList.getSelectedValue();
+            if (f == null) { JOptionPane.showMessageDialog(frame, "Выберите файл в списке."); return; }
+            openLimgFile(f);
+        }
+
         private JComponent buildConverter(){
             JPanel p = new JPanel(new BorderLayout(0,0)); p.setBackground(new Color(236,240,245));
             p.add(buildLeft(), BorderLayout.WEST);
@@ -211,7 +390,11 @@ public class StudioApp {
         private JComponent buildViewer(){
             JPanel p = new JPanel(new BorderLayout()); p.setBackground(new Color(214,222,232));
             JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT,8,8)); top.setBackground(new Color(240,244,248)); top.setBorder(new MatteBorder(0,0,1,0,new Color(205,212,222)));
-            top.add(toolBtn("Открыть .LIMG",()->openLimg())); top.add(toolBtn("Экспорт PNG",()->exportPng())); top.add(toolBtn("Вписать",()->{zoom=1;panX=0;panY=0;repaint();})); top.add(toolBtn("Сравнить",()->{showOriginalCompare=!showOriginalCompare; repaint();}));
+            top.add(toolBtn("Картотека",()->{ if(galleryFolder!=null) { cards.show(root,"gallery"); status="Картотека"; repaint(); } else showViewerHome(); }));
+            top.add(toolBtn("Открыть .LIMG",()->openLimg()));
+            top.add(toolBtn("Экспорт PNG",()->exportPng()));
+            top.add(toolBtn("Вписать",()->{zoom=1;panX=0;panY=0;repaint();}));
+            top.add(toolBtn("Сравнить",()->{showOriginalCompare=!showOriginalCompare; repaint();}));
             top.add(new JLabel("  Колесо — зум, ЛКМ — перемещение"));
             p.add(top, BorderLayout.NORTH); p.add(new PreviewCanvas(), BorderLayout.CENTER); return p;
         }
@@ -222,7 +405,8 @@ public class StudioApp {
             JLabel sub = new JLabel("<html><div style='color:#5a6675'>Формат v3 Hybrid: красиво и малый размер</div></html>"); sub.setAlignmentX(0);
             left.add(title); left.add(Box.createVerticalStrut(4)); left.add(sub); left.add(Box.createVerticalStrut(14));
             left.add(groupLabel("Источник")); lblSource.setAlignmentX(0); lblSource.setFont(new Font("Segoe UI", Font.PLAIN, 12)); left.add(lblSource); left.add(Box.createVerticalStrut(6));
-            JButton bPick = new JButton("Выбрать фото..."); bPick.setAlignmentX(0); bPick.addActionListener(e->chooseSourceImage()); left.add(bPick); left.add(Box.createVerticalStrut(14));
+            JButton bPick = new JButton("Выбрать фото..."); bPick.setAlignmentX(0); bPick.addActionListener(e->chooseSourceImage()); left.add(bPick); left.add(Box.createVerticalStrut(6));
+            JButton bBatch = new JButton("Пакетная конвертация..."); bBatch.setAlignmentX(0); bBatch.addActionListener(e->batchConvert()); left.add(bBatch); left.add(Box.createVerticalStrut(14));
             left.add(groupLabel("Настройки качества/размера")); left.add(field("Режим", cbMode));
             cbMin.setAlignmentX(0); cbMin.setBackground(left.getBackground()); cbMin.setFont(new Font("Segoe UI", Font.PLAIN, 12)); left.add(cbMin); left.add(Box.createVerticalStrut(6));
             left.add(field("Целевой размер", cbTarget)); left.add(field("Качество", cbQuality)); left.add(field("Цвета", cbPalette));
@@ -255,6 +439,93 @@ public class StudioApp {
         void exportPng(){ Object img=(viewImage!=null?viewImage:workingV3); if(img==null){ JOptionPane.showMessageDialog(frame,"Нет изображения для экспорта."); return; } int refW=getW(img), refH=getH(img); String[] options={"Оригинал ("+refW+"x"+refH+")","1080p","4K (3840)","Свое..."}; int choice=JOptionPane.showOptionDialog(frame,"Разрешение PNG","Экспорт PNG",JOptionPane.DEFAULT_OPTION,JOptionPane.QUESTION_MESSAGE,null,options,options[0]); if(choice<0) return; int tw=refW,th=refH; if(choice==1){ th=1080; tw=Math.max(1,(int)Math.round((double)refW*1080.0/refH)); } else if(choice==2){ tw=3840; th=Math.max(1,(int)Math.round((double)refH*3840.0/refW)); } else if(choice==3){ String s=JOptionPane.showInputDialog(frame,"Ширина x Высота (например 1920x1080):", refW+"x"+refH); if(s==null) return; try{ String[] parts=s.toLowerCase().replace(" ","").split("x"); tw=Integer.parseInt(parts[0]); th=Integer.parseInt(parts[1]); }catch(Exception ex){ JOptionPane.showMessageDialog(frame,"Неверный формат"); return; } } JFileChooser fc=new JFileChooser(); fc.setSelectedFile(new File(suggestName()+"_"+tw+"x"+th+".png")); if(fc.showSaveDialog(frame)==JFileChooser.APPROVE_OPTION){ try{ File f=fc.getSelectedFile(); if(!f.getName().toLowerCase().endsWith(".png")) f=new File(f.getParentFile(),f.getName()+".png"); BufferedImage rendered=renderAny(img,tw,th); ImageIO.write(rendered,"png",f); status="PNG сохранен: "+f.getName(); JOptionPane.showMessageDialog(frame,"PNG сохранен:\n"+f.getAbsolutePath()); }catch(Exception ex){ showError("Ошибка экспорта",ex);} } repaint(); }
 
         void startConversion(){ if(sourceImage==null){ chooseSourceImage(); if(sourceImage==null) return; } LimgV3Encoder.Settings s=new LimgV3Encoder.Settings(); s.auto = cbMode.getSelectedIndex()==0; s.minimalSize = cbMin.isSelected(); s.targetKb = parseTarget((String)cbTarget.getSelectedItem()); s.detail = detailFromIndex(cbQuality.getSelectedIndex()); s.paletteMode = paletteFromIndex(cbPalette.getSelectedIndex()); s.watermark = cbWatermark.isSelected(); s.seed=12345L; stopFlag.set(false); outBytes=0; similarity=0; workingV3=null; previewRender=null; zoom=1; panX=0; panY=0; convStartMs=System.currentTimeMillis(); convEndMs=0; status="Конвертация..."; progress.setValue(10); updateInfo(); btnConvert.setEnabled(false); final BufferedImage src=sourceImage; Thread t=new Thread(()->{ try{ LimgV3Image result=LimgV3Encoder.encode(src,s,stopFlag,p->{ workingV3=p.image; outBytes=p.bytes; similarity=p.similarity; int[] ps=previewSize(p.image.refWidth,p.image.refHeight); previewRender=LimgV3Renderer.render(p.image, ps[0], ps[1]); SwingUtilities.invokeLater(()->{ progress.setValue(70); updateInfo(); repaint(); }); }); convEndMs=System.currentTimeMillis(); workingV3=result; outBytes=LimgV3IOBytes(result); similarity=similarityCalc(src,result); int[] ps=previewSize(result.refWidth,result.refHeight); previewRender=LimgV3Renderer.render(result, ps[0], ps[1]); viewImage=result; viewRender=previewRender; SwingUtilities.invokeLater(()->{ progress.setValue(100); status="Готово"; btnConvert.setEnabled(true); updateInfo(); repaint(); }); }catch(OutOfMemoryError oom){ SwingUtilities.invokeLater(()->{ status="Недостаточно памяти"; btnConvert.setEnabled(true); progress.setValue(0); JOptionPane.showMessageDialog(frame,"Недостаточно памяти для конвертации.\nНа 32-битной Windows закройте другие программы и/или используйте изображение меньшего размера.","Ошибка конвертации",JOptionPane.ERROR_MESSAGE); repaint(); }); }catch(Exception ex){ SwingUtilities.invokeLater(()->{ status="Ошибка"; btnConvert.setEnabled(true); progress.setValue(0); showError("Ошибка конвертации",ex); repaint(); }); } },"limg-v3"); t.setDaemon(true); t.start(); }
+
+        void batchConvert(){
+            JFileChooser fc = new JFileChooser(sourceFile != null ? sourceFile.getParentFile() : new File(System.getProperty("user.home")));
+            fc.setDialogTitle("Выберите изображения для пакетной конвертации");
+            fc.setMultiSelectionEnabled(true);
+            fc.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            fc.setFileFilter(new FileNameExtensionFilter("Изображения (JPG, PNG, BMP, WEBP)", "jpg","jpeg","png","bmp","webp"));
+            if (fc.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+            File[] inputs = fc.getSelectedFiles();
+            if (inputs == null || inputs.length == 0) return;
+
+            JFileChooser outFc = new JFileChooser(inputs[0].getParentFile());
+            outFc.setDialogTitle("Выберите папку для сохранения .limg файлов");
+            outFc.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+            outFc.setAcceptAllFileFilterUsed(false);
+            if (outFc.showOpenDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+            final File outDir = outFc.getSelectedFile();
+            if (outDir == null) return;
+
+            final LimgV3Encoder.Settings s=new LimgV3Encoder.Settings();
+            s.auto = cbMode.getSelectedIndex()==0;
+            s.minimalSize = cbMin.isSelected();
+            s.targetKb = parseTarget((String)cbTarget.getSelectedItem());
+            s.detail = detailFromIndex(cbQuality.getSelectedIndex());
+            s.paletteMode = paletteFromIndex(cbPalette.getSelectedIndex());
+            s.watermark = cbWatermark.isSelected();
+            s.seed=12345L;
+
+            stopFlag.set(false);
+            btnConvert.setEnabled(false);
+            progress.setValue(0);
+            status = "Пакетная конвертация...";
+            cards.show(root, "convert");
+
+            final File[] files = inputs;
+            Thread t = new Thread(() -> {
+                int ok = 0, fail = 0;
+                StringBuilder errs = new StringBuilder();
+                for (int i = 0; i < files.length; i++) {
+                    if (stopFlag.get()) break;
+                    final int idx = i;
+                    final File in = files[i];
+                    SwingUtilities.invokeLater(() -> {
+                        progress.setValue((int)(idx * 100.0 / files.length));
+                        status = "Пакет: " + (idx+1) + "/" + files.length + " — " + in.getName();
+                        lblSource.setText("Источник: " + in.getName());
+                        repaint();
+                    });
+                    try {
+                        BufferedImage src = ImageIO.read(in);
+                        if (src == null) throw new IllegalArgumentException("Не удалось прочитать изображение");
+                        LimgV3Image result = LimgV3Encoder.encode(src, s, stopFlag, p -> {
+                            SwingUtilities.invokeLater(() -> {
+                                progress.setValue((int)((idx + 0.8) * 100.0 / files.length));
+                                status = "Пакет: " + (idx+1) + "/" + files.length + " — " + in.getName();
+                            });
+                        });
+                        String base = in.getName();
+                        int dot = base.lastIndexOf('.');
+                        if (dot > 0) base = base.substring(0, dot);
+                        File out = new File(outDir, base + ".limg");
+                        int n = 2;
+                        while (out.exists()) { out = new File(outDir, base + "_" + n + ".limg"); n++; }
+                        LimgV3IO.write(result, out);
+                        ok++;
+                    } catch (Exception ex) {
+                        fail++;
+                        if (errs.length() < 800) errs.append("\n").append(in.getName()).append(": ").append(ex.getMessage());
+                    } catch (OutOfMemoryError oom) {
+                        fail++;
+                        if (errs.length() < 800) errs.append("\n").append(in.getName()).append(": недостаточно памяти");
+                    }
+                }
+                final int fok = ok, ffail = fail; final String ferr = errs.toString();
+                SwingUtilities.invokeLater(() -> {
+                    btnConvert.setEnabled(true);
+                    progress.setValue(100);
+                    status = stopFlag.get() ? "Пакетная конвертация остановлена" : "Пакетная конвертация завершена";
+                    String msg = "Готово: " + fok + " из " + files.length + "\nПапка: " + outDir.getAbsolutePath();
+                    if (ffail > 0) msg += "\nОшибок: " + ffail + ferr;
+                    JOptionPane.showMessageDialog(frame, msg, "Пакетная конвертация", ffail>0?JOptionPane.WARNING_MESSAGE:JOptionPane.INFORMATION_MESSAGE);
+                    repaint();
+                });
+            }, "limg-batch-convert");
+            t.setDaemon(true);
+            t.start();
+        }
 
         private void installFormat(){
             if (!Installer.isWindows()) {
