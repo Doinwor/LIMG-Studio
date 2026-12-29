@@ -166,15 +166,15 @@
             </details>
 
             <details>
-              <summary>Windows 7: Java падает с ошибкой EXCEPTION_ACCESS_VIOLATION в ntdll.dll (hs_err_pid...)</summary>
-              <p>Это краш самой Java-машины на конкретной системе (часто старая/проблемная системная Oracle JRE 8uXXX), а не ошибка LIMG Studio.</p>
-              <p><b>Решение:</b> используйте рекомендуемую Temurin JRE 8 x86 (32-bit) из папки <code>runtime\jre8</code>.</p>
+              <summary>Windows 7: Java падает с ошибкой EXCEPTION_ACCESS_VIOLATION (ntdll.dll / t2k.dll, hs_err_pid...)</summary>
+              <p>Это краш самой Java-машины, а не ошибка LIMG Studio. В логах типа <code>hs_err_pid*.log</code> видно <code>Java HotSpot ... Oracle JRE 8u...</code> и модуль <code>t2k.dll</code> (шрифтовой движок Oracle Java). На некоторых Win7 32-bit это приводит к падению.</p>
+              <p><b>Решение:</b> использовать Temurin (OpenJDK) JRE 8 x86, а не системную Oracle Java.</p>
               <ol>
                 <li>Скачайте ZIP <code>OpenJDK8U-jre_x86-32_windows_hotspot_8u472b08.zip</code> (Temurin 8, Windows x86, JRE).</li>
-                <li>Распакуйте в <code>runtime\</code> и переименуйте папку в <code>jre8</code>, чтобы было <code>runtime\jre8\bin\java.exe</code>.</li>
+                <li>Распакуйте в <code>runtime\</code> и переименуйте папку в <code>jre8</code>, чтобы получилось <code>runtime\jre8\bin\java.exe</code>.</li>
                 <li>Запустите <code>run.cmd</code> — он первым делом использует <code>runtime\jre8</code> и покажет строку <code>Using Java: ...</code>.</li>
               </ol>
-              <p>Так LIMG Studio будет работать на собственной совместимой Java, даже если в системе стоит проблемная Java.</p>
+              <p>Важно: <code>run.cmd</code> выбирает <code>runtime\jre8</code> только если эта папка есть. Если её нет, он может взять системную Oracle Java и снова упасть.</p>
             </details>
 
             <details>
