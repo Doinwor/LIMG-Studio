@@ -63,6 +63,7 @@ if not defined JAVA_EXE (
 )
 
 for %%J in ("%JAVA_EXE%") do set "JAVA_EXE=%%~fJ"
+echo Using Java: %JAVA_EXE%
 
 rem -Dsun.java2d.d3d=false avoids Direct3D rendering issues on old drivers / RDP / virtual GPUs
 "%JAVA_EXE%" -Dsun.java2d.d3d=false -jar "%~dp0LIMGStudio.jar" %*
