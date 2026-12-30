@@ -16,10 +16,22 @@
     a{color:var(--blue2)}
     .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
     .window{background:var(--win);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
-    .titlebar{padding:10px 14px;color:#fff;font-weight:600;font-size:15px;
+    .titlebar{padding:9px 16px;color:#fff;font-weight:600;font-size:16px;
       background:linear-gradient(180deg,#6ea7df 0%,#3a7fc4 45%,#2a6db4 55%,#5a95d0 100%);
-      border-bottom:1px solid #2a5f96;text-shadow:0 1px 1px rgba(0,0,0,.35);}
-    .toolbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(180deg,#f7fbff,#e7eff8);border-bottom:1px solid var(--line2)}
+      border-bottom:1px solid #2a5f96;text-shadow:0 1px 1px rgba(0,0,0,.35);
+      display:flex;align-items:center;gap:11px}
+    .logo{width:36px;height:36px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,35,70,.45))}
+    .spacer{flex:1}
+    .ver{padding:4px 10px;border-radius:9px;font-size:12px;font-weight:700;letter-spacing:.02em;
+      background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);text-shadow:0 1px 1px rgba(0,0,0,.3)}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#f7fbff,#e7eff8);border-bottom:1px solid var(--line2)}
+    .btn.nav-active{border-color:#1c508c;background:linear-gradient(180deg,#468ed8,#2364ae);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3);font-weight:600}
+    .btn.glass{border-color:rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(210,233,255,.16));color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand img{width:74px;height:74px;object-fit:contain}
+    .badge{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700;
+      background:#deeeff;color:#1f5ea5;border:1px solid #b6d4f2}
+    .badge.green{background:#e0f6da;color:#4c913a;border-color:#b6dfa8}
     .btn{display:inline-block;padding:8px 14px;border:1px solid #7f97af;border-radius:4px;
       background:linear-gradient(180deg,#fbfdff,#dfeaf5);color:#18324a;text-decoration:none;font-size:14px;box-shadow:inset 0 1px 0 #fff}
     .btn:hover{background:linear-gradient(180deg,#ffffff,#eaf3fb)}
@@ -55,19 +67,32 @@
 <body>
   <div class="wrap">
     <div class="window">
-      <div class="titlebar">LIMG Studio — конвертер и просмотрщик формата .limg</div>
+      <div class="titlebar">
+        <img class="logo" src="assets/limg-icon.png" alt="LIMG">
+        <span>LIMG Studio — конвертер, картотека и просмотрщик .limg</span>
+        <span class="spacer"></span>
+        <span class="ver">v3.3.0</span>
+      </div>
       <div class="toolbar">
-        <a class="btn primary" href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">Скачать LIMGStudio.jar</a>
-        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">Скачать проект (ZIP)</a>
-        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio">Репозиторий GitHub</a>
+        <a class="btn nav-active" href="#top">Главная</a>
         <a class="btn" href="viewer.html">Онлайн-вьювер .limg</a>
         <a class="btn" href="#install">Установка</a>
         <a class="btn" href="#troubleshooting">Решение проблем</a>
+        <span class="spacer"></span>
+        <a class="btn primary" href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">Скачать LIMGStudio.jar</a>
+        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">Скачать проект (ZIP)</a>
+        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio">GitHub</a>
       </div>
       <div class="content">
         <div class="hero">
           <div>
-            <h1>LIMG Studio</h1>
+            <div class="brand">
+              <img src="assets/limg-icon.png" alt="Логотип LIMG Studio">
+              <div>
+                <h1>LIMG Studio</h1>
+                <div><span class="badge">Версия 3.3.0</span> <span class="badge green">Windows 7–11</span></div>
+              </div>
+            </div>
             <p class="lead">
               Свой формат <b>.limg</b>, в котором картинка весит <b>намного меньше</b>, чем обычно,
               а качество остаётся плюс-минус нормальным. Изначально формат сделан именно для этого —
@@ -80,12 +105,14 @@
             <p class="small">Работает на Windows 7–11 (32/64-bit). Для старых систем есть авто-установка Java 8.</p>
           </div>
           <div class="panel">
-            <h3>Что внутри</h3>
+            <h3>Что внутри (v3.3.0)</h3>
             <ul>
-              <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code></li>
-              <li>Просмотр <code>.limg</code> двойным кликом</li>
-              <li>Экспорт обратно в PNG</li>
-              <li>Мастер установки и привязка формата</li>
+              <li>Новый интерфейс в стиле Windows 7 Aero — с логотипом и понятной навигацией</li>
+              <li><b>Картотека</b>: визуальная галерея с миниатюрами, папками, поиском, сортировкой и панелью деталей</li>
+              <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code> с пресетами и пакетным режимом</li>
+              <li>Просмотр <code>.limg</code> двойным кликом, зум, листание ← →, сравнение с оригиналом</li>
+              <li>Перетаскивание фото, .limg и папок прямо в окно</li>
+              <li>Экспорт обратно в PNG, мастер установки и привязка формата</li>
               <li>Портативный запуск через <code>run.cmd</code></li>
             </ul>
           </div>
@@ -233,6 +260,11 @@
               </thead>
               <tbody>
                 <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.3.0</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-30</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Большое обновление интерфейса в стиле Windows 7 Aero: логотип, постоянная навигация, визуальная картотека с миниатюрами/папками/поиском/сортировкой/панелью файла, пресеты конвертера, сравнение с оригиналом, перетаскивание файлов и папок, улучшенный вьювер и статусная строка. Исправления кнопок в шапке и совместимости с Java 8.</td>
+                </tr>
+                <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.2.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Вьювер: выбор «один файл» или «картотека» (папка/флешка) с просмотром всех .limg. Конвертер: пакетная конвертация нескольких изображений сразу в выбранную папку.</td>
@@ -289,7 +321,7 @@
         </div>
       </div>
       <div class="footer">
-        LIMG Studio / .limg — формат для картинок меньшего размера при нормальном качестве.
+        LIMG Studio v3.3.0 / .limg — формат для картинок меньшего размера при нормальном качестве.
         <span style="float:right">Windows 7–11 • 32/64-bit</span>
       </div>
     </div>
