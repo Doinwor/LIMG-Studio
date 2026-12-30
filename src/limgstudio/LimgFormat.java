@@ -5,7 +5,10 @@ public final class LimgFormat {
 
     public static final byte[] MAGIC = new byte[] { 'L', 'I', 'M', 'G' };
     public static final int VERSION_1 = 1;
-    public static final int HEADER_SIZE = 28;
+    public static final int VERSION_2 = 2;
+    public static final int VERSION_3 = 3;
+    public static final int VERSION_4 = 4;
+    public static final int HEADER_SIZE = 30;
     public static final int LAYER_SIZE = 16;
 
     public static final int FLAG_WATERMARK_6PX = 0x01;

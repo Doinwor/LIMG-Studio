@@ -109,7 +109,7 @@ public class StudioApp {
         Object viewImage = null;
         BufferedImage viewRender = null;
         BufferedImage previewRender = null;
-        volatile LimgV3Image workingV3 = null;
+        volatile Object workingImage = null;
         double zoom = 1.0, panX = 0, panY = 0;
         Point lastDrag = null;
         boolean showOriginalCompare = false;
@@ -121,13 +121,22 @@ public class StudioApp {
         final JLabel statusLabel = new JLabel();
         final JProgressBar progress = new JProgressBar(0, 100);
 
-        // Converter controls
-        final JComboBox<String> cbMode = new JComboBox<>(new String[]{"Авто (баланс размера и качества)", "Точный размер"});
-        final JCheckBox cbMin = new JCheckBox("Минимальный размер файла (самый маленький .limg)");
-        final JComboBox<String> cbTarget = new JComboBox<>(new String[]{"10 KB", "20 KB", "35 KB", "60 KB", "100 KB", "150 KB"});
-        final JComboBox<String> cbQuality = new JComboBox<>(new String[]{"Низкое", "Среднее", "Высокое", "Ультра"});
+        // Converter controls (LIMG v4)
+        static final String[] PROFILE_NAMES = {
+                "Идеальное", "Норм", "Меньше", "Ультра сжатие", "Минимальный вес", "Свой (вручную)"
+        };
+        final JComboBox<String> cbProfile = new JComboBox<>(PROFILE_NAMES);
+        final JComboBox<String> cbMode = new JComboBox<>(new String[]{"Авто (вписать в размер)", "Точный размер (без подгонки)"});
+        final JComboBox<String> cbTarget = new JComboBox<>(new String[]{"10 KB", "20 KB", "35 KB", "60 KB", "100 KB", "150 KB", "250 KB"});
+        final JSpinner spBase = new JSpinner(new SpinnerNumberModel(512, 120, 1024, 16));
+        final JComboBox<String> cbBits = new JComboBox<>(new String[]{"4 бита (16 цветов/блок)", "5 бит (32 цвета/блок)", "6 бит (64 цвета/блок)", "8 бит (256 цветов/блок)"});
+        final JComboBox<String> cbTile = new JComboBox<>(new String[]{"16 px", "24 px", "32 px", "48 px", "64 px"});
+        final JSlider sldDither = new JSlider(0, 100, 40);
+        final JSlider sldSharp = new JSlider(0, 100, 30);
+        final JComboBox<String> cbSmooth = new JComboBox<>(new String[]{"Чёткие края (рекомендуется)", "Мягкое сглаживание"});
         final JComboBox<String> cbPalette = new JComboBox<>(new String[]{"Авто (лучший цвет)", "Монохром", "RGB / полный цвет", "Ретро 16 цветов"});
         final JCheckBox cbWatermark = new JCheckBox("Подпись LIMG 6px", true);
+        boolean applyingProfile = false;
         final JLabel lblSource = new JLabel("Источник: не выбран");
         final JLabel lblInfo = new JLabel("Откройте фото и нажмите «Конвертировать».");
         final JLabel lblStats = new JLabel();
@@ -189,12 +198,22 @@ public class StudioApp {
             root.add(buildViewer(), "viewer");
             add(root, BorderLayout.CENTER);
             add(buildStatus(), BorderLayout.SOUTH);
-            cbTarget.setSelectedIndex(3);
-            cbQuality.setSelectedIndex(2);
-            UiTheme.styleCombo(cbMode); UiTheme.styleCombo(cbTarget);
-            UiTheme.styleCombo(cbQuality); UiTheme.styleCombo(cbPalette);
+            cbTarget.setEditable(true);
+            applyProfile(1); // "Норм"
+            cbProfile.addActionListener(e -> { if (!applyingProfile) applyProfile(cbProfile.getSelectedIndex()); });
+            ActionListener customMark = e -> { if (!applyingProfile) cbProfile.setSelectedIndex(PROFILE_NAMES.length - 1); };
+            cbMode.addActionListener(customMark); cbTarget.addActionListener(customMark);
+            cbBits.addActionListener(customMark); cbTile.addActionListener(customMark);
+            cbSmooth.addActionListener(customMark); cbPalette.addActionListener(customMark);
+            cbWatermark.addActionListener(customMark);
+            sldDither.addChangeListener(e -> customMark.actionPerformed(null));
+            sldSharp.addChangeListener(e -> customMark.actionPerformed(null));
+            spBase.addChangeListener(e -> customMark.actionPerformed(null));
+            UiTheme.styleCombo(cbProfile); UiTheme.styleCombo(cbMode); UiTheme.styleCombo(cbTarget);
+            UiTheme.styleCombo(cbBits); UiTheme.styleCombo(cbTile); UiTheme.styleCombo(cbSmooth);
+            UiTheme.styleCombo(cbPalette);
             UiTheme.styleCombo(sortCombo);
-            UiTheme.styleCheck(cbMin); UiTheme.styleCheck(cbWatermark);
+            UiTheme.styleCheck(cbWatermark);
             UiTheme.styleProgress(progress);
             installDragAndDrop();
             setCompareAvailable(false);
@@ -479,23 +498,25 @@ public class StudioApp {
         }
 
         private JComponent buildLeft() {
-            JPanel left = new JPanel();
-            left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
-            left.setBackground(UiTheme.SURFACE);
-            left.setBorder(new CompoundBorder(new MatteBorder(0, 0, 0, 1, UiTheme.LINE2), new EmptyBorder(0, 0, 12, 0)));
-            left.setPreferredSize(new Dimension(340, 100));
+            JPanel outer = new JPanel(new BorderLayout(0, 0));
+            outer.setBorder(new MatteBorder(0, 0, 0, 1, UiTheme.LINE2));
+            outer.setPreferredSize(new Dimension(348, 100));
 
             JPanel head = UiTheme.aeroStrip();
             head.setLayout(new BoxLayout(head, BoxLayout.Y_AXIS));
-            head.setBorder(new EmptyBorder(12, 16, 12, 16));
-            head.setPreferredSize(new Dimension(0, 62));
+            head.setBorder(new EmptyBorder(11, 14, 11, 14));
+            head.setPreferredSize(new Dimension(0, 60));
             JLabel t = new JLabel("Конвертация в .LIMG");
             t.setFont(new Font("Segoe UI", Font.BOLD, 17)); t.setForeground(Color.WHITE); t.setAlignmentX(0);
-            JLabel s = new JLabel("LIMG v3 Hybrid • компактно и красиво");
+            JLabel s = new JLabel("LIMG v4 • локальные палитры и чёткие края");
             s.setFont(UiTheme.FONT); s.setForeground(new Color(225, 240, 255)); s.setAlignmentX(0);
             head.add(t); head.add(s);
-            left.add(head);
-            left.add(Box.createVerticalStrut(14));
+            outer.add(head, BorderLayout.NORTH);
+
+            JPanel left = new JPanel();
+            left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
+            left.setBackground(UiTheme.SURFACE);
+            left.setBorder(new EmptyBorder(0, 0, 12, 0));
 
             left.add(sectionInset("Источник"));
             lblSource.setAlignmentX(0); lblSource.setFont(UiTheme.FONT); lblSource.setForeground(UiTheme.MUTED);
@@ -509,62 +530,106 @@ public class StudioApp {
             bBatch.addActionListener(e -> batchConvert());
             srcBtns.add(bPick); srcBtns.add(bBatch);
             left.add(srcBtns);
-            left.add(Box.createVerticalStrut(14));
-
-            left.add(sectionInset("Быстрый выбор"));
-            JPanel presets = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-            presets.setOpaque(false); presets.setAlignmentX(0);
-            String[][] ps = {{"Быстро", "0, 0, 20"}, {"Баланс", "0, 2, 60"}, {"Качество", "0, 3, 100"}};
-            for (String[] pr : ps) {
-                JButton b = UiTheme.btn(pr[0], UiTheme.Style.SUBTLE);
-                b.setPreferredSize(new Dimension(92, 28));
-                final String[] cfg = pr[1].split(",");
-                b.addActionListener(e -> {
-                    cbMode.setSelectedIndex(Integer.parseInt(cfg[0].trim()));
-                    cbQuality.setSelectedIndex(Integer.parseInt(cfg[1].trim()));
-                    cbTarget.setSelectedItem(cfg[2].trim() + " KB");
-                    cbMin.setSelected(false);
-                    cbPalette.setSelectedIndex(0);
-                });
-                presets.add(b);
-            }
-            left.add(presets);
             left.add(Box.createVerticalStrut(12));
 
-            left.add(sectionInset("Настройки"));
-            left.add(fieldInset("Режим", cbMode));
-            cbMin.setAlignmentX(0); UiTheme.styleCheck(cbMin); left.add(cbMin); left.add(Box.createVerticalStrut(6));
-            left.add(fieldInset("Целевой размер", cbTarget));
-            left.add(fieldInset("Качество", cbQuality));
-            left.add(fieldInset("Цвета", cbPalette));
-            cbWatermark.setAlignmentX(0); UiTheme.styleCheck(cbWatermark); left.add(cbWatermark);
-            left.add(Box.createVerticalStrut(14));
+            left.add(sectionInset("Качество (профиль)"));
+            left.add(fieldInset("Готовый профиль", cbProfile));
+            left.add(noteInset("<b>Идеальное</b> — максимум деталей, <b>Норм</b> — баланс, "
+                    + "<b>Меньше / Ультра / Минимальный вес</b> — компактнее. "
+                    + "Любая ручная правка включает профиль «Свой»."));
+            left.add(Box.createVerticalStrut(10));
+
+            left.add(sectionInset("Ручные настройки"));
+            left.add(fieldInset("Подгонка размера", cbMode));
+            left.add(fieldInset("Целевой размер (KB, можно ввести своё)", cbTarget));
+            left.add(fieldInset("База: длинная сторона (пикселей)", spBase));
+            left.add(fieldInset("Цветов на блок", cbBits));
+            left.add(fieldInset("Размер блока", cbTile));
+            left.add(sliderInset("Дизеринг (плавность переходов)", sldDither));
+            left.add(sliderInset("Резкость", sldSharp));
+            left.add(fieldInset("Сглаживание", cbSmooth));
+            left.add(fieldInset("Палитра / стиль", cbPalette));
+            cbWatermark.setAlignmentX(0); UiTheme.styleCheck(cbWatermark);
+            cbWatermark.setBorder(new EmptyBorder(0, 14, 6, 14));
+            left.add(cbWatermark);
+            left.add(Box.createVerticalStrut(10));
 
             btnConvert = UiTheme.btn("Конвертировать в .LIMG", UiTheme.Style.SUCCESS);
             btnConvert.setAlignmentX(0);
             btnConvert.setFont(new Font("Segoe UI", Font.BOLD, 14));
             btnConvert.setPreferredSize(new Dimension(300, 38));
+            btnConvert.setMaximumSize(new Dimension(316, 38));
             btnConvert.addActionListener(e -> startConversion());
             left.add(btnConvert);
             left.add(Box.createVerticalStrut(6));
             btnStop = UiTheme.btn("Остановить", UiTheme.Style.DANGER);
             btnStop.setAlignmentX(0);
-            btnStop.setMaximumSize(new Dimension(300, 28));
+            btnStop.setMaximumSize(new Dimension(316, 28));
             btnStop.addActionListener(e -> { stopFlag.set(true); setStatus("Остановка...", -1); });
             left.add(btnStop);
-            left.add(Box.createVerticalStrut(14));
+            left.add(Box.createVerticalStrut(12));
 
             JPanel tip = UiTheme.card(UiTheme.AMBER_BG, UiTheme.AMBER_LINE);
             tip.setLayout(new BorderLayout());
             tip.setBorder(new EmptyBorder(10, 11, 10, 11));
             tip.setAlignmentX(0);
-            tip.setMaximumSize(new Dimension(310, 120));
-            tip.add(UiTheme.note("<b>Совет:</b> Авто + Высокое/Ультра + 60–100 KB — лучший баланс."
-                    + "<br>«Минимальный размер» — для самого маленького файла."
-                    + "<br>Монохром / RGB / Ретро 16 — выбор стиля."), BorderLayout.CENTER);
+            tip.setMaximumSize(new Dimension(316, 96));
+            tip.add(UiTheme.note("<b>v4:</b> свой набор цветов для каждого блока — фото выглядит чище при том же весе. "
+                    + "Все старые .limg (v1–v3) открываются как раньше."), BorderLayout.CENTER);
             left.add(tip);
-            left.add(Box.createVerticalGlue());
-            return left;
+
+            JScrollPane scroll = new JScrollPane(left);
+            scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            scroll.setBorder(null);
+            scroll.getViewport().setBackground(UiTheme.SURFACE);
+            outer.add(scroll, BorderLayout.CENTER);
+            return outer;
+        }
+
+        private void applyProfile(int idx) {
+            if (idx < 0 || idx >= LimgV4Encoder.Profile.values().length) return;
+            applyingProfile = true;
+            try {
+                LimgV4Encoder.Settings ps = LimgV4Encoder.Profile.values()[idx].settings;
+                cbMode.setSelectedIndex(0);
+                cbTarget.setSelectedItem(ps.targetKb + " KB");
+                spBase.setValue(ps.baseLong);
+                cbBits.setSelectedIndex(clampIndex(ps.bits - 4, cbBits.getItemCount()));
+                cbTile.setSelectedIndex(tileIndex(ps.tileSize));
+                sldDither.setValue(ps.ditherPct);
+                sldSharp.setValue(ps.sharpnessPct);
+                cbSmooth.setSelectedIndex(ps.renderMode == 0 ? 1 : 0);
+                cbPalette.setSelectedIndex(0);
+                cbWatermark.setSelected(idx != LimgV4Encoder.Profile.MINIMAL.ordinal());
+                cbProfile.setSelectedIndex(idx);
+            } finally {
+                applyingProfile = false;
+            }
+        }
+
+        private LimgV4Encoder.Settings currentSettings() {
+            LimgV4Encoder.Settings s = new LimgV4Encoder.Settings();
+            s.auto = cbMode.getSelectedIndex() == 0;
+            s.targetKb = Math.max(4, Math.min(2000, parseTarget((String) cbTarget.getSelectedItem())));
+            s.baseLong = ((Number) spBase.getValue()).intValue();
+            s.bits = 4 + cbBits.getSelectedIndex();
+            int[] tiles = {16, 24, 32, 48, 64};
+            s.tileSize = tiles[Math.max(0, Math.min(tiles.length - 1, cbTile.getSelectedIndex()))];
+            s.ditherPct = sldDither.getValue();
+            s.sharpnessPct = sldSharp.getValue();
+            s.renderMode = cbSmooth.getSelectedIndex() == 0 ? 1 : 0;
+            s.paletteMode = paletteFromIndex(cbPalette.getSelectedIndex());
+            s.watermark = cbWatermark.isSelected();
+            s.minimalSize = cbProfile.getSelectedIndex() == LimgV4Encoder.Profile.MINIMAL.ordinal();
+            s.seed = 12345L;
+            return s;
+        }
+
+        private static int clampIndex(int i, int count) { return Math.max(0, Math.min(count - 1, i)); }
+        private static int tileIndex(int size) {
+            int[] tiles = {16, 24, 32, 48, 64};
+            for (int i = 0; i < tiles.length; i++) if (tiles[i] == size) return i;
+            return 2;
         }
 
         private JLabel sectionInset(String t) {
@@ -576,11 +641,32 @@ public class StudioApp {
         private JComponent fieldInset(String label, JComponent comp) {
             JPanel p = new JPanel(new BorderLayout(0, 3));
             p.setOpaque(false); p.setAlignmentX(0);
-            p.setMaximumSize(new Dimension(312, 56));
-            p.setBorder(new EmptyBorder(0, 14, 8, 14));
-            JLabel l = new JLabel(label); l.setFont(UiTheme.FONT); l.setForeground(UiTheme.MUTED);
+            p.setMaximumSize(new Dimension(320, 56));
+            p.setBorder(new EmptyBorder(0, 14, 7, 14));
+            JLabel l = new JLabel(label); l.setFont(new Font("Segoe UI", Font.PLAIN, 11)); l.setForeground(UiTheme.MUTED);
             p.add(l, BorderLayout.NORTH);
             p.add(comp, BorderLayout.CENTER);
+            return p;
+        }
+
+        private JComponent noteInset(String html) {
+            JComponent n = UiTheme.note(html);
+            n.setAlignmentX(0);
+            n.setMaximumSize(new Dimension(316, 90));
+            return n;
+        }
+
+        private JComponent sliderInset(String label, JSlider slider) {
+            slider.setOpaque(false);
+            slider.setPaintTicks(false);
+            slider.setPaintLabels(false);
+            JPanel p = new JPanel(new BorderLayout(0, 1));
+            p.setOpaque(false); p.setAlignmentX(0);
+            p.setMaximumSize(new Dimension(320, 50));
+            p.setBorder(new EmptyBorder(0, 14, 5, 14));
+            JLabel l = new JLabel(label); l.setFont(new Font("Segoe UI", Font.PLAIN, 11)); l.setForeground(UiTheme.MUTED);
+            p.add(l, BorderLayout.NORTH);
+            p.add(slider, BorderLayout.CENTER);
             return p;
         }
 
@@ -1243,7 +1329,7 @@ public class StudioApp {
             BufferedImage img = readImageSafe(first);
             if (img != null) {
                 sourceFile = first; sourceImage = img;
-                viewImage = null; viewRender = null; previewRender = null;
+                viewImage = null; viewRender = null; previewRender = null; workingImage = null;
                 zoom = 1; panX = 0; panY = 0;
                 setCompareAvailable(true);
                 lblSource.setText("Источник: " + first.getName() + " (" + img.getWidth() + "×" + img.getHeight() + ")");
@@ -1273,7 +1359,7 @@ public class StudioApp {
                     BufferedImage img = ImageIO.read(f);
                     if (img == null) throw new IllegalArgumentException("Не удалось прочитать изображение");
                     sourceFile = f; sourceImage = img;
-                    viewImage = null; viewRender = null; previewRender = null; workingV3 = null;
+                    viewImage = null; viewRender = null; previewRender = null; workingImage = null;
                     outBytes = 0; similarity = 0;
                     zoom = 1; panX = 0; panY = 0;
                     setCompareAvailable(true);
@@ -1322,7 +1408,7 @@ public class StudioApp {
         }
 
         void saveLimg() {
-            Object img = (workingV3 != null ? workingV3 : viewImage);
+            Object img = (workingImage != null ? workingImage : viewImage);
             if (img == null) { JOptionPane.showMessageDialog(frame, "Нет изображения для сохранения."); return; }
             JFileChooser fc = new JFileChooser();
             fc.setSelectedFile(new File(suggestName() + ".limg"));
@@ -1331,7 +1417,8 @@ public class StudioApp {
                 try {
                     File f = fc.getSelectedFile();
                     if (!f.getName().toLowerCase().endsWith(".limg")) f = new File(f.getParentFile(), f.getName() + ".limg");
-                    if (img instanceof LimgV3Image) LimgV3IO.write((LimgV3Image) img, f);
+                    if (img instanceof LimgV4Image) LimgV4IO.write((LimgV4Image) img, f);
+                    else if (img instanceof LimgV3Image) LimgV3IO.write((LimgV3Image) img, f);
                     else if (img instanceof LimgV2Image) LimgV2IO.write((LimgV2Image) img, f);
                     else { JOptionPane.showMessageDialog(frame, "Этот формат нельзя сохранить здесь."); return; }
                     rememberRecent(f);
@@ -1343,7 +1430,7 @@ public class StudioApp {
         }
 
         void exportPng() {
-            Object img = (viewImage != null ? viewImage : workingV3);
+            Object img = (viewImage != null ? viewImage : workingImage);
             if (img == null) { JOptionPane.showMessageDialog(frame, "Нет изображения для экспорта."); return; }
             exportPng(img, suggestName());
         }
@@ -1380,33 +1467,26 @@ public class StudioApp {
 
         void startConversion() {
             if (sourceImage == null) { chooseSourceImage(); if (sourceImage == null) return; }
-            LimgV3Encoder.Settings s = new LimgV3Encoder.Settings();
-            s.auto = cbMode.getSelectedIndex() == 0;
-            s.minimalSize = cbMin.isSelected();
-            s.targetKb = parseTarget((String) cbTarget.getSelectedItem());
-            s.detail = detailFromIndex(cbQuality.getSelectedIndex());
-            s.paletteMode = paletteFromIndex(cbPalette.getSelectedIndex());
-            s.watermark = cbWatermark.isSelected();
-            s.seed = 12345L;
-            stopFlag.set(false); outBytes = 0; similarity = 0; workingV3 = null;
+            final LimgV4Encoder.Settings s = currentSettings();
+            stopFlag.set(false); outBytes = 0; similarity = 0; workingImage = null;
             previewRender = null; zoom = 1; panX = 0; panY = 0;
             btnConvert.setEnabled(false);
-            setStatus("Конвертация...", 10);
+            setStatus("Конвертация в LIMG v4...", 10);
             updateInfo();
             final BufferedImage src = sourceImage;
             Thread t = new Thread(() -> {
                 try {
-                    LimgV3Image result = LimgV3Encoder.encode(src, s, stopFlag, p -> {
-                        workingV3 = p.image; outBytes = p.bytes; similarity = p.similarity;
+                    LimgV4Image result = LimgV4Encoder.encode(src, s, stopFlag, p -> {
+                        workingImage = p.image; outBytes = p.bytes; similarity = p.similarity;
                         int[] ps = previewSize(p.image.refWidth, p.image.refHeight);
-                        previewRender = LimgV3Renderer.render(p.image, ps[0], ps[1]);
-                        SwingUtilities.invokeLater(() -> { setStatus("Конвертация...", 70); updateInfo(); repaint(); });
+                        previewRender = LimgV4Renderer.render(p.image, ps[0], ps[1]);
+                        SwingUtilities.invokeLater(() -> { setStatus("Конвертация в LIMG v4...", 70); updateInfo(); repaint(); });
                     });
-                    workingV3 = result;
-                    outBytes = LimgV3IOBytes(result);
+                    workingImage = result;
+                    outBytes = encodedBytes(result);
                     similarity = similarityCalc(src, result);
                     int[] ps = previewSize(result.refWidth, result.refHeight);
-                    previewRender = LimgV3Renderer.render(result, ps[0], ps[1]);
+                    previewRender = LimgV4Renderer.render(result, ps[0], ps[1]);
                     viewImage = result; viewRender = previewRender;
                     SwingUtilities.invokeLater(() -> {
                         setStatus("Готово — можно сохранить .limg или экспортировать PNG", 100);
@@ -1429,7 +1509,7 @@ public class StudioApp {
                         repaint();
                     });
                 }
-            }, "limg-v3");
+            }, "limg-v4");
             t.setDaemon(true);
             t.start();
         }
@@ -1451,14 +1531,7 @@ public class StudioApp {
             final File outDir = outFc.getSelectedFile();
             if (outDir == null) return;
 
-            final LimgV3Encoder.Settings s = new LimgV3Encoder.Settings();
-            s.auto = cbMode.getSelectedIndex() == 0;
-            s.minimalSize = cbMin.isSelected();
-            s.targetKb = parseTarget((String) cbTarget.getSelectedItem());
-            s.detail = detailFromIndex(cbQuality.getSelectedIndex());
-            s.paletteMode = paletteFromIndex(cbPalette.getSelectedIndex());
-            s.watermark = cbWatermark.isSelected();
-            s.seed = 12345L;
+            final LimgV4Encoder.Settings s = currentSettings();
 
             stopFlag.set(false);
             btnConvert.setEnabled(false);
@@ -1479,12 +1552,12 @@ public class StudioApp {
                     try {
                         BufferedImage src = ImageIO.read(in);
                         if (src == null) throw new IllegalArgumentException("Не удалось прочитать изображение");
-                        LimgV3Image result = LimgV3Encoder.encode(src, s, stopFlag, p -> {});
+                        LimgV4Image result = LimgV4Encoder.encode(src, s, stopFlag, p -> {});
                         String base = stripExt(in.getName());
                         File out = new File(outDir, base + ".limg");
                         int n = 2;
                         while (out.exists()) { out = new File(outDir, base + "_" + n + ".limg"); n++; }
-                        LimgV3IO.write(result, out);
+                        LimgV4IO.write(result, out);
                         ok++;
                     } catch (Exception ex) { fail++; if (errs.length() < 800) errs.append("\n").append(in.getName()).append(": ").append(ex.getMessage()); }
                     catch (OutOfMemoryError oom) { fail++; if (errs.length() < 800) errs.append("\n").append(in.getName()).append(": недостаточно памяти"); }
@@ -1517,8 +1590,9 @@ public class StudioApp {
         private void showAbout() {
             JOptionPane.showMessageDialog(frame,
                     "LIMG Studio\nВерсия: " + Updater.APP_VERSION + "\n\n"
-                            + "Формат .limg создан для того, чтобы картинки весили намного меньше\n"
-                            + "при приемлемом качестве.\n\n"
+                            + "Новый формат .limg v4: локальные палитры по блокам и чёткая\n"
+                            + "edge-aware интерполяция — лучше качество при том же размере.\n"
+                            + "Все старые файлы .limg (v1, v2, v3) продолжают открываться.\n\n"
                             + "GitHub: https://github.com/Doinwor/LIMG-Studio\n"
                             + "Сайт: https://doinwor.github.io/LIMG-Studio/",
                     "О программе", JOptionPane.INFORMATION_MESSAGE);
@@ -1571,11 +1645,14 @@ public class StudioApp {
             StringBuilder sb = new StringBuilder();
             if (sourceFile != null) sb.append("Источник: ").append(sourceFile.getName())
                     .append(" (").append(formatBytes(sourceFile.length())).append(")");
-            if (workingV3 != null) {
+            if (workingImage != null) {
                 if (sb.length() > 0) sb.append("   →   ");
-                sb.append("LIMG: ").append(formatBytes(outBytes)).append(", ")
-                        .append(workingV3.paletteRgb.length / 3).append(" цветов, база ")
-                        .append(workingV3.baseWidth).append("×").append(workingV3.baseHeight);
+                sb.append("LIMG v4: ").append(formatBytes(outBytes)).append(", база ")
+                        .append(baseSizeText(workingImage));
+                if (workingImage instanceof LimgV4Image) {
+                    LimgV4Image v4 = (LimgV4Image) workingImage;
+                    sb.append(", ").append(v4.bits).append(" бит/пиксель, блок ").append(v4.tileSize);
+                }
             }
             if (similarity > 0) sb.append(String.format("   •   Схожесть: %.1f%%", similarity));
             if (sourceFile != null && outBytes > 0)
@@ -1583,7 +1660,8 @@ public class StudioApp {
                         100.0 - 100.0 * outBytes / Math.max(1, sourceFile.length())));
             final String t = sb.length() == 0 ? "Откройте фото и нажмите «Конвертировать»." : sb.toString();
             lblInfo.setText(t);
-            lblStats.setText(workingV3 != null ? String.format("%.1f KB → %s", sourceFile.length() / 1024.0, formatBytes(outBytes)) : "");
+            lblStats.setText(workingImage != null && sourceFile != null
+                    ? String.format("%.1f KB → %s", sourceFile.length() / 1024.0, formatBytes(outBytes)) : "");
         }
 
         private static String formatBytes(long b) {
@@ -1598,6 +1676,7 @@ public class StudioApp {
         }
 
         private static String versionName(Object img) {
+            if (img instanceof LimgV4Image) return "LIMG v4";
             if (img instanceof LimgV3Image) return "LIMG v3";
             if (img instanceof LimgV2Image) return "LIMG v2";
             if (img instanceof LimgImage) return "LIMG v1";
@@ -1605,43 +1684,48 @@ public class StudioApp {
         }
 
         private static String baseSizeText(Object img) {
+            if (img instanceof LimgV4Image) return ((LimgV4Image) img).baseWidth + "×" + ((LimgV4Image) img).baseHeight;
             if (img instanceof LimgV3Image) return ((LimgV3Image) img).baseWidth + "×" + ((LimgV3Image) img).baseHeight;
             return "";
         }
 
         private static int parseTarget(String s) { try { return Integer.parseInt(s.replace(" KB", "").trim()); } catch (Exception e) { return 60; } }
-        private static LimgV3Encoder.Detail detailFromIndex(int i) {
-            switch (i) { case 0: return LimgV3Encoder.Detail.LOW; case 1: return LimgV3Encoder.Detail.MEDIUM; case 3: return LimgV3Encoder.Detail.ULTRA; default: return LimgV3Encoder.Detail.HIGH; }
-        }
         private static LimgV3Encoder.PaletteMode paletteFromIndex(int i) {
             switch (i) { case 1: return LimgV3Encoder.PaletteMode.MONO; case 2: return LimgV3Encoder.PaletteMode.RGB; case 3: return LimgV3Encoder.PaletteMode.RETRO16; default: return LimgV3Encoder.PaletteMode.AUTO; }
         }
 
         private static BufferedImage renderAny(Object img, int w, int h) {
+            if (img instanceof LimgV4Image) return LimgV4Renderer.render((LimgV4Image) img, w, h);
             if (img instanceof LimgV3Image) return LimgV3Renderer.render((LimgV3Image) img, w, h);
             if (img instanceof LimgV2Image) return LimgV2Renderer.render((LimgV2Image) img, w, h, ((LimgV2Image) img).layers.size());
             if (img instanceof LimgImage) return LimgRenderer.render((LimgImage) img, w, h, ((LimgImage) img).layers.size());
             return new BufferedImage(Math.max(1, w), Math.max(1, h), BufferedImage.TYPE_INT_ARGB);
         }
         private static int getW(Object img) {
+            if (img instanceof LimgV4Image) return ((LimgV4Image) img).refWidth;
             if (img instanceof LimgV3Image) return ((LimgV3Image) img).refWidth;
             if (img instanceof LimgV2Image) return ((LimgV2Image) img).refWidth;
             if (img instanceof LimgImage) return ((LimgImage) img).refWidth;
             return 1;
         }
         private static int getH(Object img) {
+            if (img instanceof LimgV4Image) return ((LimgV4Image) img).refHeight;
             if (img instanceof LimgV3Image) return ((LimgV3Image) img).refHeight;
             if (img instanceof LimgV2Image) return ((LimgV2Image) img).refHeight;
             if (img instanceof LimgImage) return ((LimgImage) img).refHeight;
             return 1;
         }
-        private static int LimgV3IOBytes(LimgV3Image img) {
-            try { return LimgFormat.HEADER_SIZE + LimgIO.deflate(LimgV3IO.serializePayload(img)).length; } catch (Exception e) { return 0; }
+        private static int encodedBytes(Object img) {
+            try {
+                if (img instanceof LimgV4Image) return LimgFormat.HEADER_SIZE + LimgIO.deflate(LimgV4IO.serializePayload((LimgV4Image) img)).length;
+                if (img instanceof LimgV3Image) return LimgFormat.HEADER_SIZE + LimgIO.deflate(LimgV3IO.serializePayload((LimgV3Image) img)).length;
+            } catch (Exception ignored) {}
+            return 0;
         }
-        private static double similarityCalc(BufferedImage src, LimgV3Image img) {
-            BufferedImage r = LimgV3Renderer.render(img, Math.min(src.getWidth(), 512), Math.min(src.getHeight(), 512));
+        private static double similarityCalc(BufferedImage src, Object img) {
             BufferedImage s = scaleSmall(src, 512);
-            int w = Math.min(r.getWidth(), s.getWidth()), h = Math.min(r.getHeight(), s.getHeight());
+            BufferedImage r = renderAny(img, s.getWidth(), s.getHeight());
+            int w = r.getWidth(), h = r.getHeight();
             long sum = 0; int cnt = 0;
             for (int y = 0; y < h; y += 2) for (int x = 0; x < w; x += 2) {
                 int a = r.getRGB(x, y), b = s.getRGB(x, y);

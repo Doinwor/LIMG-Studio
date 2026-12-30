@@ -42,7 +42,7 @@
       <img class="logo" src="assets/limg-icon.png" alt="LIMG">
       <span>LIMG Studio — Онлайн-вьювер .limg</span>
       <span class="spacer"></span>
-      <span class="ver">v3.3.0</span>
+      <span class="ver">v3.4.0</span>
     </div>
     <div class="toolbar">
       <a class="btn" href="index.html">Главная</a>
@@ -77,7 +77,7 @@
         </div>
       </div>
     </div>
-    <div class="footer">LIMG Studio v3.3.0 / .limg — онлайн-просмотр в браузере (без загрузки файла на сервер).</div>
+    <div class="footer">LIMG Studio v3.4.0 / .limg v1–v4 — онлайн-просмотр в браузере (без загрузки файла на сервер).</div>
   </div>
 </div>
 <script>
@@ -185,6 +185,7 @@ async function decodeLimg(bytes){
   const flags = r.u8r();
   const refWidth = r.u16();
   const refHeight = r.u16();
+  if(version === 4) return await decodeV4(r, flags, refWidth, refHeight);
   if(version === 3) return await decodeV3(r, flags, refWidth, refHeight);
   if(version === 2) return await decodeV2(r, flags, refWidth, refHeight);
   if(version === 1) return await decodeV1(r, flags, refWidth, refHeight);
@@ -208,6 +209,44 @@ async function decodeV3(r, flags, refWidth, refHeight){
   for(let i=0;i<palette.length;i++) palette[i]=p.u8r();
   const indices = p.bytes(baseWidth*baseHeight);
   return {version:3, flags, refWidth, refHeight, baseWidth, baseHeight, palette, indices, bgR,bgG,bgB};
+}
+
+async function decodeV4(r, flags, refWidth, refHeight){
+  const bgR=r.u8r(), bgG=r.u8r(), bgB=r.u8r(), bitsHint=r.u8r();
+  const baseWidth=r.u16(), baseHeight=r.u16();
+  const uncompressedSize=r.u32(), compressedSize=r.u32(), crcExpected=r.u32();
+  const compressed=r.bytes(compressedSize);
+  const payload=await inflateZlib(compressed);
+  if(payload.length!==uncompressedSize) throw new Error('Некорректный размер данных LIMG v4');
+  if((crc32(payload)>>>0)!==(crcExpected>>>0)) throw new Error('CRC32 не совпал (файл повреждён)');
+  const p=new Reader(payload);
+  const tileSize=p.u16(), bits=p.u8r(), tileColorsMax=p.u8r(), renderMode=p.u8r(), sharpnessPct=p.u8r();
+  const tileCols=p.u16(), tileRows=p.u16();
+  if(tileSize<4||tileSize>128||bits<1||bits>8||tileColorsMax<1||tileColorsMax>(1<<bits)
+     ||tileCols<1||tileRows<1) throw new Error('Некорректные параметры блоков LIMG v4');
+  const tileCount=tileCols*tileRows, stride=tileColorsMax*3;
+  const tileCounts=new Uint8Array(tileCount), tilePalettes=new Uint8Array(tileCount*stride);
+  for(let t=0;t<tileCount;t++){
+    const c=p.u8r();
+    if(c<1||c>tileColorsMax) throw new Error('Некорректная палитра блока LIMG v4');
+    tileCounts[t]=c;
+    for(let i=0;i<c*3;i++) tilePalettes[t*stride+i]=p.u8r();
+  }
+  const need=Math.ceil(baseWidth*baseHeight*bits/8);
+  const packed=p.bytes(need);
+  const indices=new Uint8Array(baseWidth*baseHeight);
+  let acc=0, avail=0, q=0; const mask=(1<<bits)-1;
+  for(let i=0;i<indices.length;i++){
+    while(avail<bits){ acc=(acc<<8)|packed[q++]; avail+=8; }
+    avail-=bits;
+    let v=(acc>>>avail)&mask;
+    const tile=Math.floor(i/baseWidth/tileSize)*tileCols + Math.floor((i%baseWidth)/tileSize);
+    const max=tileCounts[tile]-1; if(v>max) v=Math.max(0,max);
+    indices[i]=v;
+  }
+  return {version:4, flags, refWidth, refHeight, baseWidth, baseHeight, tileSize, bits,
+          tileColorsMax, renderMode, sharpnessPct, tileCols, tileRows, tileCounts, tilePalettes, indices,
+          bgR,bgG,bgB};
 }
 
 async function decodeV2(r, flags, refWidth, refHeight){
@@ -270,49 +309,94 @@ function angleByteToRad(b){ return ((b&0xFF)*2*Math.PI)/256; }
 function renderLimg(img, targetW, targetH){
   const c=document.createElement('canvas'); c.width=Math.max(1,targetW); c.height=Math.max(1,targetH);
   const g=c.getContext('2d');
-  if(img.version===3) renderV3(g,img,targetW,targetH);
+  if(img.version===4||img.version===3) renderRaster(g,img,targetW,targetH);
   else if(img.version===2) renderV2(g,img,targetW,targetH);
   else if(img.version===1) renderV1(g,img,targetW,targetH);
   return c;
 }
 
-function renderV3(g,img,targetW,targetH){
-  const bw=img.baseWidth, bh=img.baseHeight, pal=img.palette, idx=img.indices;
-  const imageData=g.createImageData(targetW,targetH); const d=imageData.data;
+function buildBaseRgb(img){
+  const bw=img.baseWidth, bh=img.baseHeight, n=bw*bh;
+  const rgb=new Uint8Array(n*3);
+  if(img.version===3){
+    const pal=img.palette, idx=img.indices, pc=Math.max(1,pal.length/3);
+    for(let i=0;i<n;i++){
+      const p=(idx[i]&255)%pc*3, o=i*3;
+      rgb[o]=pal[p]; rgb[o+1]=pal[p+1]; rgb[o+2]=pal[p+2];
+    }
+  } else {
+    const idx=img.indices, tp=img.tilePalettes, tc=img.tileCounts, stride=img.tileColorsMax*3, ts=img.tileSize, cols=img.tileCols;
+    for(let y=0;y<bh;y++) for(let x=0;x<bw;x++){
+      const i=y*bw+x, o=i*3;
+      const tile=Math.floor(y/ts)*cols+Math.floor(x/ts);
+      let v=idx[i]; if(v>=tc[tile]) v=Math.max(0,tc[tile]-1);
+      const p=tile*stride+v*3;
+      rgb[o]=tp[p]; rgb[o+1]=tp[p+1]; rgb[o+2]=tp[p+2];
+    }
+  }
+  return rgb;
+}
+
+function cdiff(base,a,b){
+  return 0.35*Math.abs(base[a]-base[b]) + 0.55*Math.abs(base[a+1]-base[b+1]) + 0.10*Math.abs(base[a+2]-base[b+2]);
+}
+function edgeWeight(f,diff){
+  if(diff<=10) return f;
+  const s=Math.min(1,(diff-10)/110), k=2+22*s*s;
+  const t=1/(1+Math.exp(-(f-0.5)*k));
+  return f*(1-0.85*s)+t*(0.85*s);
+}
+
+function renderRaster(g,img,targetW,targetH){
+  const bw=img.baseWidth, bh=img.baseHeight, base=buildBaseRgb(img);
+  const edgeAware=(img.version===4?img.renderMode!==0:true) && targetW>bw && targetH>bh;
+  const sharp=img.version===4?img.sharpnessPct:62;
+  const data=g.createImageData(targetW,targetH), d=data.data;
   for(let y=0;y<targetH;y++){
     const sy=(bh<=1)?0:((y+0.5)*bh/targetH-0.5);
     const y0=clamp(Math.floor(sy),0,bh-1), y1=clamp(y0+1,0,bh-1);
-    let fy=sy-Math.floor(sy); if(fy<0) fy=0;
+    let fy=sy-Math.floor(sy); if(fy<0||fy>1) fy=0;
     for(let x=0;x<targetW;x++){
       const sx=(bw<=1)?0:((x+0.5)*bw/targetW-0.5);
       const x0=clamp(Math.floor(sx),0,bw-1), x1=clamp(x0+1,0,bw-1);
-      let fx=sx-Math.floor(sx); if(fx<0) fx=0;
-      const c00=idx[y0*bw+x0]&255, c10=idx[y0*bw+x1]&255, c01=idx[y1*bw+x0]&255, c11=idx[y1*bw+x1]&255;
+      let fx=sx-Math.floor(sx); if(fx<0||fx>1) fx=0;
+      const i00=(y0*bw+x0)*3, i10=(y0*bw+x1)*3, i01=(y1*bw+x0)*3, i11=(y1*bw+x1)*3;
+      let wx=fx, wy=fy;
+      if(edgeAware){
+        wx=edgeWeight(fx,0.5*(cdiff(base,i00,i10)+cdiff(base,i01,i11)));
+        wy=edgeWeight(fy,0.5*(cdiff(base,i00,i01)+cdiff(base,i10,i11)));
+      }
+      const r0=base[i00]+(base[i10]-base[i00])*wx, g0=base[i00+1]+(base[i10+1]-base[i00+1])*wx, b0=base[i00+2]+(base[i10+2]-base[i00+2])*wx;
+      const r1=base[i01]+(base[i11]-base[i01])*wx, g1=base[i01+1]+(base[i11+1]-base[i01+1])*wx, b1=base[i01+2]+(base[i11+2]-base[i01+2])*wx;
       const off=(y*targetW+x)*4;
-      d[off]=Math.round(bilerp(pal,c00,c10,c01,c11,0,fx,fy));
-      d[off+1]=Math.round(bilerp(pal,c00,c10,c01,c11,1,fx,fy));
-      d[off+2]=Math.round(bilerp(pal,c00,c10,c01,c11,2,fx,fy));
+      d[off]=clamp(Math.round(r0+(r1-r0)*wy),0,255);
+      d[off+1]=clamp(Math.round(g0+(g1-g0)*wy),0,255);
+      d[off+2]=clamp(Math.round(b0+(b1-b0)*wy),0,255);
       d[off+3]=255;
     }
   }
-  g.putImageData(imageData,0,0);
-  const src=g.getImageData(0,0,targetW,targetH); const s=src.data; const out=g.createImageData(targetW,targetH); const o=out.data;
-  for(let y=0;y<targetH;y++) for(let x=0;x<targetW;x++){
-    const i=(y*targetW+x)*4; let r=s[i],gr=s[i+1],b=s[i+2];
-    if(x>0&&x<targetW-1&&y>0&&y<targetH-1){
-      const up=((y-1)*targetW+x)*4, dn=((y+1)*targetW+x)*4, lf=(y*targetW+x-1)*4, rt=(y*targetW+x+1)*4;
-      r=clamp(Math.round(r*1.25 - (s[up]+s[dn]+s[lf]+s[rt])*0.0625),0,255);
-      gr=clamp(Math.round(gr*1.25 - (s[up+1]+s[dn+1]+s[lf+1]+s[rt+1])*0.0625),0,255);
-      b=clamp(Math.round(b*1.25 - (s[up+2]+s[dn+2]+s[lf+2]+s[rt+2])*0.0625),0,255);
+  g.putImageData(data,0,0);
+  if(sharp>0) sharpenCanvas(g,targetW,targetH,sharp);
+  if(img.flags & 1) drawWatermark(g,targetW,targetH);
+}
+
+function sharpenCanvas(g,w,h,pct){
+  const amount=0.05+0.34*(clamp(pct,0,100)/100);
+  const src=g.getImageData(0,0,w,h), s=src.data, out=g.createImageData(w,h), o=out.data;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    const i=(y*w+x)*4; let r=s[i],gr=s[i+1],b=s[i+2];
+    if(x>0&&x<w-1&&y>0&&y<h-1){
+      const up=((y-1)*w+x)*4, dn=((y+1)*w+x)*4, lf=(y*w+x-1)*4, rt=(y*w+x+1)*4;
+      const ar=(s[up]+s[dn]+s[lf]+s[rt])*0.25, ag=(s[up+1]+s[dn+1]+s[lf+1]+s[rt+1])*0.25, ab=(s[up+2]+s[dn+2]+s[lf+2]+s[rt+2])*0.25;
+      const contrast=Math.abs(ar-r)+Math.abs(ag-gr)+Math.abs(ab-b);
+      const a=amount*(contrast>60?0.45:1.0);
+      r=clamp(Math.round(r+(r-ar)*a),0,255);
+      gr=clamp(Math.round(gr+(gr-ag)*a),0,255);
+      b=clamp(Math.round(b+(b-ab)*a),0,255);
     }
     o[i]=r;o[i+1]=gr;o[i+2]=b;o[i+3]=255;
   }
   g.putImageData(out,0,0);
-  if(img.flags & 1) drawWatermark(g,targetW,targetH);
-}
-function bilerp(pal,c00,c10,c01,c11,ch,fx,fy){
-  const v00=pal[c00*3+ch], v10=pal[c10*3+ch], v01=pal[c01*3+ch], v11=pal[c11*3+ch];
-  const a=v00+(v10-v00)*fx; const b=v01+(v11-v01)*fx; return a+(b-a)*fy;
 }
 function drawWatermark(g,w,h){
   const minSide=Math.max(1,Math.min(w,h));

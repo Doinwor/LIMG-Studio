@@ -26,10 +26,13 @@ public final class LimgIO {
         int refWidth = in.readUnsignedShort();
         int refHeight = in.readUnsignedShort();
 
-        if (version == 3) {
+        if (version == LimgFormat.VERSION_4) {
+            return LimgV4IO.read(in, flags, refWidth, refHeight);
+        }
+        if (version == LimgFormat.VERSION_3) {
             return LimgV3IO.read(in, flags, refWidth, refHeight);
         }
-        if (version == 2) {
+        if (version == LimgFormat.VERSION_2) {
             return LimgV2IO.read(in, flags, refWidth, refHeight);
         }
         if (version != LimgFormat.VERSION_1) {
@@ -91,7 +94,7 @@ public final class LimgIO {
     public static LimgImage read(InputStream rawIn) throws IOException {
         Object o = readAny(rawIn);
         if (o instanceof LimgImage) return (LimgImage) o;
-        throw new IOException("Этот файл LIMG v2/v3. Откройте через новый ридер.");
+        throw new IOException("Этот файл LIMG v2/v3/v4. Откройте через новый ридер.");
     }
 
     public static void write(LimgImage img, File file) throws IOException {

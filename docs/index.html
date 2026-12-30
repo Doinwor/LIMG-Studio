@@ -71,7 +71,7 @@
         <img class="logo" src="assets/limg-icon.png" alt="LIMG">
         <span>LIMG Studio — конвертер, картотека и просмотрщик .limg</span>
         <span class="spacer"></span>
-        <span class="ver">v3.3.0</span>
+        <span class="ver">v3.4.0</span>
       </div>
       <div class="toolbar">
         <a class="btn nav-active" href="#top">Главная</a>
@@ -90,7 +90,7 @@
               <img src="assets/limg-icon.png" alt="Логотип LIMG Studio">
               <div>
                 <h1>LIMG Studio</h1>
-                <div><span class="badge">Версия 3.3.0</span> <span class="badge green">Windows 7–11</span></div>
+                <div><span class="badge">Версия 3.4.0</span> <span class="badge green">Windows 7–11</span></div>
               </div>
             </div>
             <p class="lead">
@@ -105,14 +105,14 @@
             <p class="small">Работает на Windows 7–11 (32/64-bit). Для старых систем есть авто-установка Java 8.</p>
           </div>
           <div class="panel">
-            <h3>Что внутри (v3.3.0)</h3>
+            <h3>Что внутри (v3.4.0)</h3>
             <ul>
-              <li>Новый интерфейс в стиле Windows 7 Aero — с логотипом и понятной навигацией</li>
-              <li><b>Картотека</b>: визуальная галерея с миниатюрами, папками, поиском, сортировкой и панелью деталей</li>
-              <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code> с пресетами и пакетным режимом</li>
-              <li>Просмотр <code>.limg</code> двойным кликом, зум, листание ← →, сравнение с оригиналом</li>
-              <li>Перетаскивание фото, .limg и папок прямо в окно</li>
-              <li>Экспорт обратно в PNG, мастер установки и привязка формата</li>
+              <li><b>Формат .limg v4</b>: свой набор цветов для каждого блока и плотная упаковка — лучше качество при том же весе</li>
+              <li><b>Профили качества</b>: «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес» + ручные настройки всех параметров</li>
+              <li>Чёткая edge-aware интерполяция: границы не размываются, старые файлы v1–v3 тоже выглядят лучше</li>
+              <li>Интерфейс в стиле Windows 7 Aero, навигация и визуальная <b>картотека</b> с миниатюрами и поиском</li>
+              <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code>, пакетный режим, перетаскивание файлов</li>
+              <li>Онлайн-вьювер понимает v1–v4; экспорт в PNG, мастер установки и привязка формата</li>
               <li>Портативный запуск через <code>run.cmd</code></li>
             </ul>
           </div>
@@ -259,6 +259,11 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.4.0</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-30</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Новый формат <code>.limg v4</code>: локальные палитры по блокам + плотно упакованные индексы + edge-aware рендеринг в пространстве цветов (вместо интерполяции индексов). Профили качества «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес» и ручная настройка всех параметров. Полная обратная совместимость с v1–v3 в программе и онлайн-вьювере.</td>
+                </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.3.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-30</td>
