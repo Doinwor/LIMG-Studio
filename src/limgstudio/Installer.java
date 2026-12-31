@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -25,7 +26,7 @@ import javax.net.ssl.SSLContext;
  * Алгоритмы конвертации не затрагиваются.
  */
 public final class Installer {
-    public static final String VERSION = "3.4.2";
+    public static final String VERSION = "3.4.3";
     public static final String APP_NAME = "LIMG Studio";
     public static final String PROG_ID = "LIMG.Image";
 
@@ -226,24 +227,59 @@ public final class Installer {
         return imp;
     }
 
-    /** Поиск javaw.exe: встроенный JRE → java.home → JAVA_HOME → реестр → стандартные папки */
+    /**
+     * Проверка, что Java действительно полная и рабочая, а не обрывок распаковки/загрузки.
+     * Раньше хватало наличия bin\javaw.exe — из-за этого битый runtime ломал открытие .limg
+     * с ошибкой «could not open jvm.cfg».
+     */
+    public static boolean isValidJava(File javaw) {
+        if (javaw == null || !javaw.isFile() || javaw.length() < 100000) return false;
+        File bin = javaw.getParentFile();
+        File home = bin == null ? null : bin.getParentFile();
+        if (home == null) return false;
+        File javaExe = new File(bin, "java.exe");
+        boolean complete = (new File(home, "lib\\jvm.cfg").isFile()
+                || new File(home, "lib\\i386\\jvm.cfg").isFile()
+                || new File(home, "lib\\amd64\\jvm.cfg").isFile())
+                && new File(home, "bin\\jli.dll").isFile()
+                && (new File(home, "bin\\client\\jvm.dll").isFile()
+                    || new File(home, "bin\\server\\jvm.dll").isFile())
+                && (new File(home, "lib\\rt.jar").isFile() || new File(home, "lib\\modules").isFile());
+        if (complete) return javaExe.isFile();
+        // Oracle java8path: тонкий переключатель на реальную JRE, своих lib/jvm.cfg не содержит
+        if ("java8path".equalsIgnoreCase(bin.getName()) && javaExe.isFile()) {
+            try {
+                File out = File.createTempFile("limg-java-check-", ".txt");
+                try {
+                    Process p = new ProcessBuilder(javaExe.getAbsolutePath(), "-version")
+                            .redirectErrorStream(true).redirectOutput(out).start();
+                    if (!p.waitFor(6, TimeUnit.SECONDS)) { p.destroyForcibly(); return false; }
+                    String s = new String(Files.readAllBytes(out.toPath()), Charset.forName("UTF-8"));
+                    return p.exitValue() == 0 && (s.contains("version") || s.contains("Version"));
+                } finally { out.delete(); }
+            } catch (Exception e) { return false; }
+        }
+        return false;
+    }
+
+    /** Поиск рабочей Java: встроенный JRE → java.home → JAVA_HOME → реестр → стандартные папки */
     public static String findJavaw(File... extraRoots) {
         for (File root : extraRoots) {
             if (root == null) continue;
             File w = new File(root, "runtime\\jre8\\bin\\javaw.exe");
-            if (w.exists()) return w.getAbsolutePath();
+            if (isValidJava(w)) return w.getAbsolutePath();
             w = new File(root, "bin\\javaw.exe");
-            if (w.exists()) return w.getAbsolutePath();
+            if (isValidJava(w)) return w.getAbsolutePath();
         }
         String home = System.getProperty("java.home");
         if (home != null) {
             File w = new File(home, "bin\\javaw.exe");
-            if (w.exists()) return w.getAbsolutePath();
+            if (isValidJava(w)) return w.getAbsolutePath();
         }
         String envHome = System.getenv("JAVA_HOME");
         if (envHome != null && !envHome.trim().isEmpty()) {
             File w = new File(envHome.trim(), "bin\\javaw.exe");
-            if (w.exists()) return w.getAbsolutePath();
+            if (isValidJava(w)) return w.getAbsolutePath();
         }
         String[] regRoots = {
             "HKLM\\SOFTWARE\\JavaSoft\\Java Runtime Environment",
@@ -256,14 +292,14 @@ public final class Installer {
             String jh = queryRegValue(root, "JavaHome");
             if (jh != null) {
                 File w = new File(jh, "bin\\javaw.exe");
-                if (w.exists()) return w.getAbsolutePath();
+                if (isValidJava(w)) return w.getAbsolutePath();
             }
             String cur = queryRegValue(root, "CurrentVersion");
             if (cur != null) {
                 jh = queryRegValue(root + "\\" + cur, "JavaHome");
                 if (jh != null) {
                     File w = new File(jh, "bin\\javaw.exe");
-                    if (w.exists()) return w.getAbsolutePath();
+                    if (isValidJava(w)) return w.getAbsolutePath();
                 }
             }
         }
@@ -272,7 +308,7 @@ public final class Installer {
             String base = System.getenv(envName);
             if (base == null || base.isEmpty()) continue;
             File shim = new File(base + "\\Common Files\\Oracle\\Java\\java8path\\javaw.exe");
-            if (shim.exists()) return shim.getAbsolutePath();
+            if (isValidJava(shim)) return shim.getAbsolutePath();
             File[] parentDirs = {new File(base, "Java"), new File(base, "Eclipse Adoptium"), new File(base, "AdoptOpenJDK")};
             for (File parentDir : parentDirs) {
                 File[] subs = parentDir.listFiles();
@@ -280,7 +316,7 @@ public final class Installer {
                 Arrays.sort(subs);
                 for (int i = subs.length - 1; i >= 0; i--) {
                     File w = new File(subs[i], "bin\\javaw.exe");
-                    if (w.exists()) return w.getAbsolutePath();
+                    if (isValidJava(w)) return w.getAbsolutePath();
                 }
             }
         }
@@ -435,7 +471,7 @@ public final class Installer {
             }
         } finally { zis.close(); }
         File javaw = new File(destDir, "bin\\javaw.exe");
-        if (!javaw.exists()) throw new IOException("В архиве не найден bin\\javaw.exe");
+        if (!isValidJava(javaw)) throw new IOException("В архиве нет полной рабочей Java (bin\\javaw.exe, lib\\jvm.cfg)");
     }
 
     static void copyTree(File src, File dst, Progress progress) throws IOException {
@@ -505,10 +541,10 @@ public final class Installer {
         return s.replace("\"", "\"\"");
     }
 
-    /** Скрытый лаунчер: сначала встроенный JRE, потом динамический поиск Java */
+    /** Скрытый лаунчер: сначала ПРОВЕРЕННЫЙ встроенный JRE, потом динамический поиск рабочей Java */
     static String launcherVbs() {
         return "Option Explicit\n" +
-                "Dim fso, sh, here, jar, javaw, sysJava, args, i, a, cmd, candidates, p, key, jh, cur, ensure, ver\n" +
+                "Dim fso, sh, here, jar, javaw, sysJava, args, i, a, cmd, p, jh, cur, ensure, ver\n" +
                 "Set fso = CreateObject(\"Scripting.FileSystemObject\")\n" +
                 "Set sh = CreateObject(\"WScript.Shell\")\n" +
                 "here = fso.GetParentFolderName(WScript.ScriptFullName)\n" +
@@ -519,10 +555,10 @@ public final class Installer {
                 "End If\n" +
                 "javaw = \"\"\n" +
                 "p = fso.BuildPath(fso.BuildPath(here, \"runtime\"), \"jre8\\bin\\javaw.exe\")\n" +
-                "If fso.FileExists(p) Then javaw = p\n" +
+                "If IsValidJava(p) Then javaw = p\n" +
                 "If javaw = \"\" Then sysJava = findJava() Else sysJava = \"\"\n" +
                 "ensure = fso.BuildPath(fso.BuildPath(here, \"tools\"), \"ensure-java.vbs\")\n" +
-                "' На Windows 7 предпочитаем Temurin runtime, чтобы избежать крэшей некоторых Oracle JRE 8uXXX\n" +
+                "' На Windows 7 или без системной Java восстанавливаем рекомендованный 32-битный Temurin JRE 8\n" +
                 "If javaw = \"\" And fso.FileExists(ensure) Then\n" +
                 "  On Error Resume Next\n" +
                 "  ver = sh.RegRead(\"HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\CurrentVersion\")\n" +
@@ -530,13 +566,12 @@ public final class Installer {
                 "  If ver = \"6.1\" Or sysJava = \"\" Then\n" +
                 "    sh.Run \"cscript //nologo \"\"\" & ensure & \"\"\"\", 1, True\n" +
                 "    p = fso.BuildPath(fso.BuildPath(here, \"runtime\"), \"jre8\\bin\\javaw.exe\")\n" +
-                "    If fso.FileExists(p) Then javaw = p\n" +
+                "    If IsValidJava(p) Then javaw = p\n" +
                 "  End If\n" +
                 "End If\n" +
                 "If javaw = \"\" Then javaw = sysJava\n" +
-                "If javaw = \"\" Then javaw = findJava()\n" +
                 "If javaw = \"\" Then\n" +
-                "  MsgBox \"Java не найдена. Запустите run.cmd для автоматической загрузки Java 8 или установите Java 8 вручную.\", 16, \"LIMG Studio\"\n" +
+                "  MsgBox \"Java не найдена или повреждена. Запустите install.cmd для восстановления Java 8.\", 16, \"LIMG Studio\"\n" +
                 "  WScript.Quit 1\n" +
                 "End If\n" +
                 "args = \"\"\n" +
@@ -547,14 +582,38 @@ public final class Installer {
                 "cmd = \"\"\"\" & javaw & \"\"\" -Dsun.java2d.d3d=false -jar \"\"\" & jar & \"\"\"\" & args\n" +
                 "sh.Run cmd, 0, False\n" +
                 "\n" +
+                "Function IsValidJava(p)\n" +
+                "  IsValidJava = False\n" +
+                "  If Not fso.FileExists(p) Then Exit Function\n" +
+                "  If fso.GetFile(p).Size < 100000 Then Exit Function\n" +
+                "  Dim bin, home, je, tmp, rc, probe\n" +
+                "  bin = fso.GetParentFolderName(p)\n" +
+                "  home = fso.GetParentFolderName(bin)\n" +
+                "  je = fso.BuildPath(bin, \"java.exe\")\n" +
+                "  If (fso.FileExists(fso.BuildPath(home, \"lib\\jvm.cfg\")) Or fso.FileExists(fso.BuildPath(home, \"lib\\i386\\jvm.cfg\")) Or fso.FileExists(fso.BuildPath(home, \"lib\\amd64\\jvm.cfg\"))) And _\n" +
+                "     fso.FileExists(fso.BuildPath(home, \"bin\\jli.dll\")) And _\n" +
+                "     fso.FileExists(fso.BuildPath(home, \"lib\\rt.jar\")) And _\n" +
+                "     (fso.FileExists(fso.BuildPath(home, \"bin\\client\\jvm.dll\")) Or fso.FileExists(fso.BuildPath(home, \"bin\\server\\jvm.dll\"))) Then\n" +
+                "    If fso.FileExists(je) Then IsValidJava = True\n" +
+                "    Exit Function\n" +
+                "  End If\n" +
+                "  If LCase(fso.GetFileName(bin)) = \"java8path\" And fso.FileExists(je) Then\n" +
+                "    tmp = fso.BuildPath(fso.GetSpecialFolder(2), \"limg-java-probe.txt\")\n" +
+                "    rc = sh.Run(\"\"\"\" & je & \"\"\" -version > \"\"\" & tmp & \"\"\" 2>&1\", 0, True)\n" +
+                "    On Error Resume Next\n" +
+                "    probe = fso.OpenTextFile(tmp, 1).ReadAll\n" +
+                "    fso.DeleteFile tmp, True\n" +
+                "    On Error GoTo 0\n" +
+                "    If rc = 0 And InStr(LCase(probe), \"version\") > 0 Then IsValidJava = True\n" +
+                "  End If\n" +
+                "End Function\n" +
+                "\n" +
                 "Function findJava()\n" +
                 "  Dim h, base, subs, subf, q, roots, r, paths, pp, tmp\n" +
                 "  h = sh.ExpandEnvironmentStrings(\"%JAVA_HOME%\")\n" +
                 "  If h <> \"%JAVA_HOME%\" And h <> \"\" Then\n" +
-                "    If fso.FileExists(fso.BuildPath(fso.BuildPath(h, \"bin\"), \"javaw.exe\")) Then\n" +
-                "      findJava = fso.BuildPath(fso.BuildPath(h, \"bin\"), \"javaw.exe\")\n" +
-                "      Exit Function\n" +
-                "    End If\n" +
+                "    tmp = fso.BuildPath(fso.BuildPath(h, \"bin\"), \"javaw.exe\")\n" +
+                "    If IsValidJava(tmp) Then findJava = tmp : Exit Function\n" +
                 "  End If\n" +
                 "  roots = Array(\"HKLM\\SOFTWARE\\JavaSoft\\Java Runtime Environment\", _\n" +
                 "    \"HKLM\\SOFTWARE\\WOW6432Node\\JavaSoft\\Java Runtime Environment\", _\n" +
@@ -568,13 +627,13 @@ public final class Installer {
                 "      jh = sh.RegRead(r & \"\\\" & cur & \"\\JavaHome\")\n" +
                 "      If Err.Number = 0 And jh <> \"\" Then\n" +
                 "        tmp = fso.BuildPath(fso.BuildPath(jh, \"bin\"), \"javaw.exe\")\n" +
-                "        If fso.FileExists(tmp) Then findJava = tmp : Exit Function\n" +
+                "        If IsValidJava(tmp) Then findJava = tmp : Exit Function\n" +
                 "      End If\n" +
                 "    End If\n" +
                 "    jh = sh.RegRead(r & \"\\JavaHome\")\n" +
                 "    If Err.Number = 0 And jh <> \"\" Then\n" +
                 "      tmp = fso.BuildPath(fso.BuildPath(jh, \"bin\"), \"javaw.exe\")\n" +
-                "      If fso.FileExists(tmp) Then findJava = tmp : Exit Function\n" +
+                "      If IsValidJava(tmp) Then findJava = tmp : Exit Function\n" +
                 "    End If\n" +
                 "    On Error GoTo 0\n" +
                 "  Next\n" +
@@ -583,13 +642,13 @@ public final class Installer {
                 "    base = sh.ExpandEnvironmentStrings(pp)\n" +
                 "    If base <> pp And base <> \"\" Then\n" +
                 "      tmp = fso.BuildPath(base, \"Common Files\\Oracle\\Java\\java8path\\javaw.exe\")\n" +
-                "      If fso.FileExists(tmp) Then findJava = tmp : Exit Function\n" +
+                "      If IsValidJava(tmp) Then findJava = tmp : Exit Function\n" +
                 "      subs = Array(\"Java\", \"Eclipse Adoptium\", \"AdoptOpenJDK\")\n" +
                 "      For Each q In subs\n" +
                 "        If fso.FolderExists(fso.BuildPath(base, q)) Then\n" +
                 "          For Each subf In fso.GetFolder(fso.BuildPath(base, q)).SubFolders\n" +
                 "            tmp = fso.BuildPath(fso.BuildPath(subf.Path, \"bin\"), \"javaw.exe\")\n" +
-                "            If fso.FileExists(tmp) Then findJava = tmp : Exit Function\n" +
+                "            If IsValidJava(tmp) Then findJava = tmp : Exit Function\n" +
                 "          Next\n" +
                 "        End If\n" +
                 "      Next\n" +
@@ -736,22 +795,29 @@ public final class Installer {
                 "@echo off\r\n" +
                 "cscript //nologo \"%~dp0tools\\uninstall.vbs\" \"%~dp0.\"\r\n");
 
-        // Встроенный 32-битный JRE 8 (при переустановке не трогаем уже рабочий runtime)
+        // Встроенный 32-битный JRE 8 (при переустановке сохраняем только ПОЛНЫЙ рабочий runtime;
+        // повреждённый/недокачанный удаляем и восстанавливаем)
         if (o.bundleJre) {
             File bundled = new File(dir, "runtime\\jre8");
             File portableJre = new File(src, "runtime\\jre8");
-            boolean haveBundled = new File(bundled, "bin\\javaw.exe").exists();
+            boolean haveBundled = isValidJava(new File(bundled, "bin\\javaw.exe"));
             if (haveBundled) {
                 if (progress != null) progress.update("Используется уже установленный Java 8...", 25);
-            } else if (new File(portableJre, "bin\\javaw.exe").exists()) {
-                if (progress != null) progress.update("Копирование встроенного Java 8...", 20);
-                copyTree(portableJre, bundled, progress);
             } else {
-                File zip = new File(dir, "jre8-download.zip");
-                downloadJre(zip, progress);
-                if (progress != null) progress.update("Распаковка Java 8...", 72);
-                extractJreZip(zip, bundled, progress);
-                zip.delete();
+                if (bundled.exists()) {
+                    if (progress != null) progress.update("Обнаружен повреждённый Java 8 — восстанавливаем...", 18);
+                    deleteTree(bundled);
+                }
+                if (isValidJava(new File(portableJre, "bin\\javaw.exe"))) {
+                    if (progress != null) progress.update("Копирование встроенного Java 8...", 20);
+                    copyTree(portableJre, bundled, progress);
+                } else {
+                    File zip = new File(dir, "jre8-download.zip");
+                    downloadJre(zip, progress);
+                    if (progress != null) progress.update("Распаковка Java 8...", 72);
+                    extractJreZip(zip, bundled, progress);
+                    zip.delete();
+                }
             }
         }
 

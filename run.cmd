@@ -6,8 +6,17 @@ echo Starting LIMG Studio...
 set "JAVA_EXE="
 set "SYS_JAVA_EXE="
 
-rem 1) Bundled portable runtime (preferred: compatible Temurin/OpenJDK)
-if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+rem 1) Bundled portable runtime (preferred: compatible Temurin/OpenJDK) - ONLY if complete
+if exist "%~dp0runtime\jre8\bin\java.exe" if exist "%~dp0runtime\jre8\bin\jli.dll" if exist "%~dp0runtime\jre8\bin\client\jvm.dll" if exist "%~dp0runtime\jre8\lib\rt.jar" if exist "%~dp0runtime\jre8\lib\i386\jvm.cfg" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+if not defined JAVA_EXE if exist "%~dp0runtime\jre8\bin\java.exe" if exist "%~dp0runtime\jre8\bin\jli.dll" if exist "%~dp0runtime\jre8\bin\client\jvm.dll" if exist "%~dp0runtime\jre8\lib\rt.jar" if exist "%~dp0runtime\jre8\lib\amd64\jvm.cfg" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+if not defined JAVA_EXE if exist "%~dp0runtime\jre8\bin\java.exe" if exist "%~dp0runtime\jre8\bin\jli.dll" if exist "%~dp0runtime\jre8\bin\client\jvm.dll" if exist "%~dp0runtime\jre8\lib\rt.jar" if exist "%~dp0runtime\jre8\lib\jvm.cfg" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+
+rem If bundled runtime exists but is damaged/incomplete, repair it automatically
+if not defined JAVA_EXE if exist "%~dp0runtime\jre8" if exist "%~dp0tools\ensure-java.vbs" (
+  echo Bundled Java runtime is incomplete - repairing...
+  cscript //nologo "%~dp0tools\ensure-java.vbs"
+  if exist "%~dp0runtime\jre8\bin\java.exe" if exist "%~dp0runtime\jre8\bin\jli.dll" if exist "%~dp0runtime\jre8\bin\client\jvm.dll" if exist "%~dp0runtime\jre8\lib\rt.jar" if exist "%~dp0runtime\jre8\lib\i386\jvm.cfg" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
+)
 
 rem 2) JAVA_HOME
 if not defined JAVA_EXE if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "SYS_JAVA_EXE=%JAVA_HOME%\bin\java.exe"
@@ -85,6 +94,22 @@ for %%J in ("%JAVA_EXE%") do set "JAVA_EXE=%%~fJ"
 if not exist "%JAVA_EXE%" (
   echo.
   echo Java not found: %JAVA_EXE%
+  echo.
+  pause
+  exit /b 1
+)
+"%JAVA_EXE%" -version >nul 2>&1
+if errorlevel 1 (
+  if defined SYS_JAVA_EXE if not "%SYS_JAVA_EXE%"=="%JAVA_EXE%" (
+    echo Selected Java is broken, trying system Java: %SYS_JAVA_EXE%
+    set "JAVA_EXE=%SYS_JAVA_EXE%"
+    "%JAVA_EXE%" -version >nul 2>&1
+  )
+)
+if errorlevel 1 (
+  echo.
+  echo Java is damaged or cannot start: %JAVA_EXE%
+  echo Run install.cmd to repair the bundled Java 8 runtime.
   echo.
   pause
   exit /b 1
