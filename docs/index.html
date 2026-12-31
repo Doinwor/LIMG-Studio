@@ -71,7 +71,7 @@
         <img class="logo" src="assets/limg-icon.png" alt="LIMG">
         <span>LIMG Studio — конвертер, картотека и просмотрщик .limg</span>
         <span class="spacer"></span>
-        <span class="ver">v3.4.0</span>
+        <span class="ver">v3.4.1</span>
       </div>
       <div class="toolbar">
         <a class="btn nav-active" href="#top">Главная</a>
@@ -90,7 +90,7 @@
               <img src="assets/limg-icon.png" alt="Логотип LIMG Studio">
               <div>
                 <h1>LIMG Studio</h1>
-                <div><span class="badge">Версия 3.4.0</span> <span class="badge green">Windows 7–11</span></div>
+                <div><span class="badge">Версия 3.4.1</span> <span class="badge green">Windows 7–11</span></div>
               </div>
             </div>
             <p class="lead">
@@ -105,7 +105,7 @@
             <p class="small">Работает на Windows 7–11 (32/64-bit). Для старых систем есть авто-установка Java 8.</p>
           </div>
           <div class="panel">
-            <h3>Что внутри (v3.4.0)</h3>
+            <h3>Что внутри (v3.4.1)</h3>
             <ul>
               <li><b>Формат .limg v4</b>: свой набор цветов для каждого блока и плотная упаковка — лучше качество при том же весе</li>
               <li><b>Профили качества</b>: «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес» + ручные настройки всех параметров</li>
@@ -113,7 +113,7 @@
               <li>Интерфейс в стиле Windows 7 Aero, навигация и визуальная <b>картотека</b> с миниатюрами и поиском</li>
               <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code>, пакетный режим, перетаскивание файлов</li>
               <li>Онлайн-вьювер понимает v1–v4; экспорт в PNG, мастер установки и привязка формата</li>
-              <li>Портативный запуск через <code>run.cmd</code></li>
+              <li>Автономная установка через <code>install.cmd</code> и портативный запуск через <code>run.cmd</code></li>
             </ul>
           </div>
         </div>
@@ -140,8 +140,8 @@
               <li>Скачайте <a href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">проект ZIP</a> (рекомендуется) или только <a href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">LIMGStudio.jar</a>.</li>
               <li><b>Обязательно распакуйте ZIP в обычную папку на диске</b> (например, <code>C:\LIMG-Studio</code> или <code>D:\LIMG-Studio</code>).<br>
                   <span style="color:#8a3b00"><b>Важно:</b> не запускайте программу прямо из ZIP-архива. Сначала извлеките файлы в папку на диске.</span></li>
-              <li>Запустите <code>run.cmd</code>.</li>
-              <li>Если Java не установлена, скрипт сам попробует скачать <b>32-bit Java 8</b> (Temurin JRE 8 x86), проверит SHA-256 и запустит LIMG Studio.</li>
+              <li>Для установки на компьютер запустите <code>install.cmd</code> — откроется мастер установки. Для портативного запуска используйте <code>run.cmd</code>.</li>
+              <li>Если Java не установлена, скрипт сам попробует скачать <b>32-bit Java 8</b> (Temurin JRE 8 x86), проверит SHA-256 и запустит установку/студию.</li>
             </ol>
           </div>
         </div>
@@ -150,8 +150,8 @@
           <h2>Как использовать: портативно или установить</h2>
           <div class="steps">
             <ul>
+              <li><b>Полная установка на компьютер (рекомендуется):</b> запустите <code>install.cmd</code> из распакованной папки (или в студии: <b>«Установка и формат .LIMG»</b>). Мастер сам поставит программу в <code>%LOCALAPPDATA%\LIMGStudio</code> (без прав администратора), при необходимости скачает 32-bit Java 8, создаст ярлык в «Пуск», подключит иконку и откроет <code>.limg</code> двойным кликом. После установки исходную папку можно удалить — всё работает автономно.</li>
               <li><b>Портативный вариант (без установки):</b> просто оставьте распакованную папку и запускайте <code>run.cmd</code>. Ничего в систему не записывается, удобно для флешки/переносной папки (но сама папка должна быть распакована, не внутри ZIP).</li>
-              <li><b>Полная установка на компьютер:</b> запустите <code>run.cmd</code>, откройте LIMG Studio и нажмите <b>«Установка и формат .LIMG»</b>. Мастер установит программу в выбранную папку (по умолчанию <code>%LOCALAPPDATA%\LIMGStudio</code>), создаст ярлык, привяжет формат <code>.limg</code> и настроит открытие файлов двойным кликом. После этого всё будет работать локально и удобно, а исходную скачанную папку можно удалить.</li>
             </ul>
           </div>
         </div>
@@ -207,7 +207,7 @@
 
             <details>
               <summary>Двойной клик по .limg не открывает LIMG Studio</summary>
-              <p>Откройте LIMG Studio и нажмите <b>«Установка и формат .LIMG»</b>. Это пропишет ассоциацию в HKCU (без прав администратора).</p>
+              <p>Запустите <code>install.cmd</code> (или откройте LIMG Studio и нажмите <b>«Установка и формат .LIMG»</b>). Мастер пропишет ассоциацию в HKCU (без прав администратора) и уберёт устаревшие записи.</p>
               <p>На Windows 8/10/11 Windows может не дать перехватить ассоциацию автоматически (защита UserChoice). Тогда вручную: ПКМ по файлу <code>.limg</code> → <b>Открыть с помощью</b> → выбрать LIMG Studio → <b>Всегда</b>.</p>
               <p>После этого нажмите F5 в Проводнике для обновления иконок.</p>
             </details>
@@ -259,6 +259,11 @@
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.4.1</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-31</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Автономная установка через <code>install.cmd</code>: исправлен поиск Java в <code>run.cmd</code>, надёжная замена файлов при переустановке, очистка устаревших ассоциаций <code>.limg</code>, проверка перед запуском. Формат <code>.limg v4</code> и профили качества без изменений.</td>
+                </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.4.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-30</td>
@@ -326,7 +331,7 @@
         </div>
       </div>
       <div class="footer">
-        LIMG Studio v3.3.0 / .limg — формат для картинок меньшего размера при нормальном качестве.
+        LIMG Studio v3.4.1 / .limg — формат для картинок меньшего размера при нормальном качестве.
         <span style="float:right">Windows 7–11 • 32/64-bit</span>
       </div>
     </div>

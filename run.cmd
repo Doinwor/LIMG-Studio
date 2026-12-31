@@ -62,7 +62,13 @@ if not defined JAVA_EXE if not defined SYS_JAVA_EXE if exist "%~dp0tools\ensure-
   if exist "%~dp0runtime\jre8\bin\java.exe" set "JAVA_EXE=%~dp0runtime\jre8\bin\java.exe"
 )
 
-if not defined JAVA_EXE if defined SYS_JAVA_EXE set "JAVA_EXE=%SYS_JAVA_EXE"
+if not defined JAVA_EXE if defined SYS_JAVA_EXE set "JAVA_EXE=%SYS_JAVA_EXE%"
+
+rem Guard against stale/nonexistent paths
+if defined JAVA_EXE if not exist "%JAVA_EXE%" (
+  set "JAVA_EXE="
+  if defined SYS_JAVA_EXE if exist "%SYS_JAVA_EXE%" set "JAVA_EXE=%SYS_JAVA_EXE%"
+)
 
 if not defined JAVA_EXE (
   echo.
@@ -76,7 +82,22 @@ if not defined JAVA_EXE (
 )
 
 for %%J in ("%JAVA_EXE%") do set "JAVA_EXE=%%~fJ"
+if not exist "%JAVA_EXE%" (
+  echo.
+  echo Java not found: %JAVA_EXE%
+  echo.
+  pause
+  exit /b 1
+)
 echo Using Java: %JAVA_EXE%
+
+if not exist "%~dp0LIMGStudio.jar" (
+  echo.
+  echo LIMGStudio.jar not found in %~dp0
+  echo.
+  pause
+  exit /b 1
+)
 
 rem -Dsun.java2d.d3d=false avoids Direct3D rendering issues on old drivers / RDP / virtual GPUs
 "%JAVA_EXE%" -Dsun.java2d.d3d=false -jar "%~dp0LIMGStudio.jar" %*

@@ -25,7 +25,7 @@ import javax.net.ssl.SSLContext;
  * Алгоритмы конвертации не затрагиваются.
  */
 public final class Installer {
-    public static final String VERSION = "3.4.0";
+    public static final String VERSION = "3.4.1";
     public static final String APP_NAME = "LIMG Studio";
     public static final String PROG_ID = "LIMG.Image";
 
@@ -39,6 +39,23 @@ public final class Installer {
     public static void main(String[] args) {
         if (args.length >= 2 && "--uninstall".equals(args[0])) {
             uninstall(new File(args[1]));
+            return;
+        }
+        if (args.length >= 2 && "--install".equals(args[0])) {
+            Options o = new Options();
+            o.targetDir = (args.length >= 3 ? new File(args[2]) : defaultInstallDir()).getAbsoluteFile();
+            StringBuilder log = new StringBuilder();
+            try {
+                System.out.println("LIMG Studio Setup v" + VERSION);
+                performInstall(o, (text, pct) -> System.out.println("[" + pct + "%] " + text), log);
+                System.out.println("ГОТОВО: " + o.targetDir.getAbsolutePath());
+                System.out.println("Java: " + findJavaw(o.targetDir));
+                if (log.length() > 0) System.out.println(log.toString().trim());
+            } catch (Exception ex) {
+                System.err.println("ОШИБКА УСТАНОВКИ: " + ex);
+                if (log.length() > 0) System.err.println(log.toString().trim());
+                System.exit(1);
+            }
             return;
         }
         openWizard(null);
@@ -120,9 +137,17 @@ public final class Installer {
         cmd.add("reg"); cmd.add("add"); cmd.add(key);
         if (name == null || name.isEmpty()) cmd.add("/ve"); else { cmd.add("/v"); cmd.add(name); }
         cmd.add("/t"); cmd.add("REG_SZ");
-        if (value != null && !value.isEmpty()) { cmd.add("/d"); cmd.add(value); }
+        if (value != null && !value.isEmpty()) {
+            cmd.add("/d");
+            // reg.exe требует экранирования кавычек внутри значения
+            cmd.add(value.replace("\"", "\\\""));
+        }
         cmd.add("/f");
         return runCmd(cmd.toArray(new String[0]), log);
+    }
+
+    static int regAddDword(String key, String name, String value, StringBuilder log) {
+        return runCmd(new String[]{"reg", "add", key, "/v", name, "/t", "REG_DWORD", "/d", value, "/f"}, log);
     }
 
     static int regDelete(String key, StringBuilder log) {
@@ -157,6 +182,7 @@ public final class Installer {
     static void writeRegFile(File reg, String cmdOpen, String iconPath) throws IOException {
         StringBuilder sb = new StringBuilder();
         sb.append("Windows Registry Editor Version 5.00\r\n\r\n");
+        sb.append("[-HKEY_CURRENT_USER\\Software\\Classes\\LIMGStudio.limg]\r\n\r\n");
         sb.append("[HKEY_CURRENT_USER\\Software\\Classes\\.limg]\r\n");
         sb.append("@=\"LIMG.Image\"\r\n");
         sb.append("\"PerceivedType\"=\"image\"\r\n\r\n");
@@ -180,6 +206,10 @@ public final class Installer {
     }
 
     static int registerFormat(File dir, String cmdOpen, String iconPath, StringBuilder log) throws IOException {
+        // Удаляем устаревшие/битые регистрации предыдущих версий
+        regDelete("HKCU\\Software\\Classes\\LIMGStudio.limg", log);
+        regDelete("HKCU\\Software\\Classes\\.limg\\OpenWithProgids\\LIMGStudio.limg", log);
+
         File reg = new File(dir, "install-limg-format.reg");
         writeRegFile(reg, cmdOpen, iconPath);
         int imp = runCmd(new String[]{"reg", "import", reg.getAbsolutePath()}, log);
@@ -416,8 +446,7 @@ public final class Installer {
             }
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
                 Path target = dst.toPath().resolve(src.toPath().relativize(file));
-                Files.createDirectories(target.getParent());
-                Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
+                copyFile(file.toFile(), target.toFile());
                 if (progress != null) progress.update("Копирование: " + file.getFileName(), 90);
                 return FileVisitResult.CONTINUE;
             }
@@ -585,8 +614,10 @@ public final class Installer {
                 "Dim tf\n" +
                 "On Error Resume Next\n" +
                 "sh.RegDelete \"HKCU\\Software\\Classes\\.limg\\OpenWithProgids\\LIMG.Image\"\n" +
+                "sh.RegDelete \"HKCU\\Software\\Classes\\.limg\\OpenWithProgids\\LIMGStudio.limg\"\n" +
                 "sh.RegDelete \"HKCU\\Software\\Classes\\.limg\\\"\n" +
                 "sh.RegDelete \"HKCU\\Software\\Classes\\LIMG.Image\\\"\n" +
+                "sh.RegDelete \"HKCU\\Software\\Classes\\LIMGStudio.limg\\\"\n" +
                 "sh.RegDelete \"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LIMGStudio\\\"\n" +
                 "startMenu = sh.SpecialFolders(\"Programs\") & \"\\LIMG Studio\"\n" +
                 "If fso.FolderExists(startMenu) Then fso.DeleteFolder startMenu, True\n" +
@@ -705,11 +736,14 @@ public final class Installer {
                 "@echo off\r\n" +
                 "cscript //nologo \"%~dp0tools\\uninstall.vbs\" \"%~dp0.\"\r\n");
 
-        // Встроенный 32-битный JRE 8
+        // Встроенный 32-битный JRE 8 (при переустановке не трогаем уже рабочий runtime)
         if (o.bundleJre) {
             File bundled = new File(dir, "runtime\\jre8");
             File portableJre = new File(src, "runtime\\jre8");
-            if (new File(portableJre, "bin\\javaw.exe").exists()) {
+            boolean haveBundled = new File(bundled, "bin\\javaw.exe").exists();
+            if (haveBundled) {
+                if (progress != null) progress.update("Используется уже установленный Java 8...", 25);
+            } else if (new File(portableJre, "bin\\javaw.exe").exists()) {
                 if (progress != null) progress.update("Копирование встроенного Java 8...", 20);
                 copyTree(portableJre, bundled, progress);
             } else {
@@ -752,7 +786,7 @@ public final class Installer {
             regAdd(unKey, "InstallLocation", dir.getAbsolutePath(), log);
             regAdd(unKey, "UninstallString", "\"" + wscriptExe() + "\" \"" + new File(tools, "uninstall.vbs").getAbsolutePath() + "\" \"" + dir.getAbsolutePath() + "\"", log);
             if (!icon.isEmpty()) regAdd(unKey, "DisplayIcon", icon, log);
-            regAdd(unKey, "EstimatedSize", String.valueOf((int) (dir.length() / 1024)), log);
+            regAddDword(unKey, "EstimatedSize", String.valueOf(dirSizeKB(dir)), log);
             regAdd(unKey, "NoModify", "1", log);
             regAdd(unKey, "NoRepair", "1", log);
         }
@@ -797,10 +831,51 @@ public final class Installer {
         try { fos.write(text.getBytes("US-ASCII")); } finally { fos.close(); }
     }
 
+    private static long dirSizeKB(File dir) {
+        final long[] total = {0};
+        try {
+            Files.walkFileTree(dir.toPath(), new SimpleFileVisitor<Path>() {
+                @Override public FileVisitResult visitFile(Path f, BasicFileAttributes a) {
+                    total[0] += a.size();
+                    return FileVisitResult.CONTINUE;
+                }
+                @Override public FileVisitResult visitFileFailed(Path f, IOException e) {
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (Exception ignored) {}
+        return Math.max(1, total[0] / 1024);
+    }
+
     private static void copyFile(File src, File dst) throws IOException {
-        File parent = dst.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
-        Files.copy(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        copyFile(src.toPath(), dst.toPath());
+    }
+
+    /** Безопасная замена: сначала копируем во временный файл, потом заменяем целевой. */
+    private static void copyFile(Path src, Path target) throws IOException {
+        Path parent = target.getParent();
+        if (parent != null) Files.createDirectories(parent);
+        Path tmp = target.resolveSibling(target.getFileName() + ".limg-new");
+        try {
+            Files.copy(src, tmp, StandardCopyOption.REPLACE_EXISTING);
+            if (Files.exists(target)) {
+                try {
+                    Files.delete(target);
+                } catch (IOException busy) {
+                    // Может быть занят запущенной копией LIMG Studio
+                    throw new IOException("Не удалось заменить файл (закройте LIMG Studio и повторите установку): "
+                            + target.toAbsolutePath(), busy);
+                }
+            }
+            try {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException moved) {
+                Files.copy(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                Files.deleteIfExists(tmp);
+            }
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
     }
 
     public static void uninstall(File dir) {
