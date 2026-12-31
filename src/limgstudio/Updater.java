@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 
 public final class Updater {
-    public static final String APP_VERSION = "3.4.1";
+    public static final String APP_VERSION = "3.4.2";
     private static final String VERSION_URL = "https://raw.githubusercontent.com/Doinwor/LIMG-Studio/main/version.json";
     private static final String JAR_URL = "https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar";
     private static final String RELEASES_URL = "https://github.com/Doinwor/LIMG-Studio";

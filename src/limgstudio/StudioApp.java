@@ -141,7 +141,9 @@ public class StudioApp {
         final JLabel lblInfo = new JLabel("Откройте фото и нажмите «Конвертировать».");
         final JLabel lblStats = new JLabel();
         JButton btnConvert;
+        JButton btnSaveLimg;
         JButton btnStop;
+        File lastSaveDir = null;
         ImageIcon limgIcon = loadIcon();
 
         // Gallery state
@@ -561,6 +563,13 @@ public class StudioApp {
             btnConvert.setMaximumSize(new Dimension(316, 38));
             btnConvert.addActionListener(e -> startConversion());
             left.add(btnConvert);
+            left.add(Box.createVerticalStrut(6));
+            btnSaveLimg = UiTheme.btn("Сохранить .LIMG...", UiTheme.Style.PRIMARY);
+            btnSaveLimg.setAlignmentX(0);
+            btnSaveLimg.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            btnSaveLimg.setMaximumSize(new Dimension(316, 32));
+            btnSaveLimg.addActionListener(e -> saveLimg());
+            left.add(btnSaveLimg);
             left.add(Box.createVerticalStrut(6));
             btnStop = UiTheme.btn("Остановить", UiTheme.Style.DANGER);
             btnStop.setAlignmentX(0);
@@ -1410,7 +1419,8 @@ public class StudioApp {
         void saveLimg() {
             Object img = (workingImage != null ? workingImage : viewImage);
             if (img == null) { JOptionPane.showMessageDialog(frame, "Нет изображения для сохранения."); return; }
-            JFileChooser fc = new JFileChooser();
+            JFileChooser fc = new JFileChooser(lastSaveDir != null ? lastSaveDir
+                    : (sourceFile != null ? sourceFile.getParentFile() : null));
             fc.setSelectedFile(new File(suggestName() + ".limg"));
             fc.setFileFilter(new FileNameExtensionFilter("LIMG image (*.limg)", "limg"));
             if (fc.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
@@ -1421,6 +1431,7 @@ public class StudioApp {
                     else if (img instanceof LimgV3Image) LimgV3IO.write((LimgV3Image) img, f);
                     else if (img instanceof LimgV2Image) LimgV2IO.write((LimgV2Image) img, f);
                     else { JOptionPane.showMessageDialog(frame, "Этот формат нельзя сохранить здесь."); return; }
+                    lastSaveDir = f.getParentFile();
                     rememberRecent(f);
                     setStatus("Сохранено: " + f.getName(), -1);
                     JOptionPane.showMessageDialog(frame, "Сохранено:\n" + f.getAbsolutePath() + "\nРазмер: " + formatBytes(f.length()));
@@ -1491,6 +1502,13 @@ public class StudioApp {
                     SwingUtilities.invokeLater(() -> {
                         setStatus("Готово — можно сохранить .limg или экспортировать PNG", 100);
                         btnConvert.setEnabled(true); updateInfo(); repaint();
+                        int choice = JOptionPane.showConfirmDialog(frame,
+                                "Конвертация завершена! Сохранить картинку в нашем формате .LIMG на компьютер?\n\n"
+                                + "Файл: " + suggestName() + ".limg\n"
+                                + "Размер: " + formatBytes(outBytes)
+                                + (sourceFile != null ? "  (было: " + formatBytes(sourceFile.length()) + ")" : ""),
+                                "Сохранить .LIMG", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+                        if (choice == JOptionPane.YES_OPTION) saveLimg();
                     });
                 } catch (OutOfMemoryError oom) {
                     SwingUtilities.invokeLater(() -> {

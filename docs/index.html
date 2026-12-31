@@ -71,7 +71,7 @@
         <img class="logo" src="assets/limg-icon.png" alt="LIMG">
         <span>LIMG Studio — конвертер, картотека и просмотрщик .limg</span>
         <span class="spacer"></span>
-        <span class="ver">v3.4.1</span>
+        <span class="ver">v3.4.2</span>
       </div>
       <div class="toolbar">
         <a class="btn nav-active" href="#top">Главная</a>
@@ -90,7 +90,7 @@
               <img src="assets/limg-icon.png" alt="Логотип LIMG Studio">
               <div>
                 <h1>LIMG Studio</h1>
-                <div><span class="badge">Версия 3.4.1</span> <span class="badge green">Windows 7–11</span></div>
+                <div><span class="badge">Версия 3.4.2</span> <span class="badge green">Windows 7–11</span></div>
               </div>
             </div>
             <p class="lead">
@@ -105,9 +105,11 @@
             <p class="small">Работает на Windows 7–11 (32/64-bit). Для старых систем есть авто-установка Java 8.</p>
           </div>
           <div class="panel">
-            <h3>Что внутри (v3.4.1)</h3>
+            <h3>Что внутри (v3.4.2)</h3>
             <ul>
               <li><b>Формат .limg v4</b>: свой набор цветов для каждого блока и плотная упаковка — лучше качество при том же весе</li>
+              <li><b>Улучшенный кодировщик</b>: палитра подбирается по всем пикселям блока, прогрессивное уменьшение и умный подбор под целевой размер — чище картинка при том же или меньшем файле</li>
+              <li><b>Сразу после конвертации</b> программа предлагает сохранить готовый <code>.limg</code> на компьютер</li>
               <li><b>Профили качества</b>: «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес» + ручные настройки всех параметров</li>
               <li>Чёткая edge-aware интерполяция: границы не размываются, старые файлы v1–v3 тоже выглядят лучше</li>
               <li>Интерфейс в стиле Windows 7 Aero, навигация и визуальная <b>картотека</b> с миниатюрами и поиском</li>
@@ -260,6 +262,11 @@
               </thead>
               <tbody>
                 <tr>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.4.2</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-31</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Развитие формата <code>.limg v4</code>: палитры по всем пикселям блока (median cut + уточнение Ллойда), прогрессивное уменьшение без алиасинга, дизеринг без размытия через границы и поиск лучшего качества при заданном размере файла. После конвертации появляется предложение сохранить <code>.limg</code> на компьютер. Автономная установка через <code>install.cmd</code>; совместимость v1–v3 сохранена.</td>
+                </tr>
+                <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.4.1</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-31</td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Автономная установка через <code>install.cmd</code>: исправлен поиск Java в <code>run.cmd</code>, надёжная замена файлов при переустановке, очистка устаревших ассоциаций <code>.limg</code>, проверка перед запуском. Формат <code>.limg v4</code> и профили качества без изменений.</td>
@@ -331,7 +338,7 @@
         </div>
       </div>
       <div class="footer">
-        LIMG Studio v3.4.1 / .limg — формат для картинок меньшего размера при нормальном качестве.
+        LIMG Studio v3.4.2 / .limg — формат для картинок меньшего размера при нормальном качестве.
         <span style="float:right">Windows 7–11 • 32/64-bit</span>
       </div>
     </div>
