@@ -11,10 +11,11 @@
       --green:#4d9a3a; --shadow:0 2px 10px rgba(20,40,60,.18);
     }
     *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
     body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--text);
       background:linear-gradient(180deg,#eef5fc 0%,var(--bg) 35%,var(--bg2) 100%);}
     a{color:var(--blue2)}
-    .wrap{max-width:1040px;margin:0 auto;padding:24px 16px 40px}
+    .wrap{max-width:1060px;margin:0 auto;padding:24px 16px 40px}
     .window{background:var(--win);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);overflow:hidden}
     .titlebar{padding:9px 16px;color:#fff;font-weight:600;font-size:16px;
       background:linear-gradient(180deg,#6ea7df 0%,#3a7fc4 45%,#2a6db4 55%,#5a95d0 100%);
@@ -24,48 +25,80 @@
     .spacer{flex:1}
     .ver{padding:4px 10px;border-radius:9px;font-size:12px;font-weight:700;letter-spacing:.02em;
       background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);text-shadow:0 1px 1px rgba(0,0,0,.3)}
-    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#f7fbff,#e7eff8);border-bottom:1px solid var(--line2)}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:linear-gradient(180deg,#f7fbff,#e7eff8);border-bottom:1px solid var(--line2);position:sticky;top:0;z-index:5}
+    .btn{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid #7f97af;border-radius:4px;
+      background:linear-gradient(180deg,#fbfdff,#dfeaf5);color:#18324a;text-decoration:none;font-size:14px;box-shadow:inset 0 1px 0 #fff;cursor:pointer;font-family:inherit}
+    .btn:hover{background:linear-gradient(180deg,#ffffff,#eaf3fb)}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{border-color:#4f8d3f;background:linear-gradient(180deg,#8fd07a,#5ea84a);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+    .btn.primary:hover{background:linear-gradient(180deg,#9ad886,#69b454)}
+    .btn.blue{border-color:#3f76b2;background:linear-gradient(180deg,#6aaae5,#3f7fc4);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+    .btn.blue:hover{background:linear-gradient(180deg,#7ab6ee,#4a8ace)}
     .btn.nav-active{border-color:#1c508c;background:linear-gradient(180deg,#468ed8,#2364ae);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.3);font-weight:600}
-    .btn.glass{border-color:rgba(255,255,255,.5);background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(210,233,255,.16));color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+    .btn.small{padding:6px 10px;font-size:12px}
+    .content{padding:22px}
+    .hero{display:grid;grid-template-columns:1.25fr .95fr;gap:20px;align-items:stretch}
+    @media (max-width:860px){.hero{grid-template-columns:1fr}}
     .brand{display:flex;align-items:center;gap:14px}
-    .brand img{width:74px;height:74px;object-fit:contain}
+    .brand img{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(30,60,90,.18))}
     .badge{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:700;
       background:#deeeff;color:#1f5ea5;border:1px solid #b6d4f2}
     .badge.green{background:#e0f6da;color:#4c913a;border-color:#b6dfa8}
-    .btn{display:inline-block;padding:8px 14px;border:1px solid #7f97af;border-radius:4px;
-      background:linear-gradient(180deg,#fbfdff,#dfeaf5);color:#18324a;text-decoration:none;font-size:14px;box-shadow:inset 0 1px 0 #fff}
-    .btn:hover{background:linear-gradient(180deg,#ffffff,#eaf3fb)}
-    .btn.primary{border-color:#4f8d3f;background:linear-gradient(180deg,#8fd07a,#5ea84a);color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
-    .btn.primary:hover{background:linear-gradient(180deg,#9ad886,#69b454)}
-    .content{padding:22px}
-    .hero{display:grid;grid-template-columns:1.3fr .9fr;gap:20px;align-items:start}
-    @media (max-width:800px){.hero{grid-template-columns:1fr}}
-    h1{margin:0 0 8px;font-size:34px;color:#244a72}
-    .lead{margin:0 0 14px;font-size:17px;line-height:1.55;color:#31485d}
-    .note{padding:12px 14px;background:#fffbe6;border:1px solid #eadf9a;border-radius:4px;color:#5a5330;margin:14px 0}
+    .badge.orange{background:#fff1d8;color:#9a5a12;border-color:#efd19a}
+    h1{margin:0 0 8px;font-size:36px;color:#244a72;line-height:1.1}
+    .lead{margin:0 0 14px;font-size:17px;line-height:1.6;color:#31485d}
+    .note{padding:12px 14px;background:#fffbe6;border:1px solid #eadf9a;border-radius:4px;color:#5a5330;margin:14px 0;line-height:1.6}
     .panel{background:var(--win2);border:1px solid var(--line2);border-radius:6px;padding:16px}
     .panel h3{margin:0 0 10px;color:#2a557d;font-size:16px}
     .panel ul{margin:0;padding-left:20px;line-height:1.7}
-    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
-    @media (max-width:900px){.grid{grid-template-columns:1fr}}
-    .card{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:16px;min-height:140px}
-    .card h3{margin:0 0 8px;color:#2a557d}
-    .card p{margin:0;color:var(--muted);line-height:1.6}
-    .section{margin-top:18px}
+    .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 10px}
+    .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+    @media (max-width:700px){.quick{grid-template-columns:1fr}}
+    .quick .q{background:linear-gradient(180deg,#fbfdff,#eef5fb);border:1px solid #c9d8e7;border-radius:6px;padding:12px 12px 11px}
+    .q .k{font-size:12px;color:#5d7287;margin-bottom:4px}
+    .q .v{font-size:14px;font-weight:700;color:#244a72;line-height:1.35}
+    .section{margin-top:20px;scroll-margin-top:72px}
     .section h2{margin:0 0 10px;font-size:22px;color:#244a72}
-    .steps{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:16px 18px}
-    .steps ol,.steps ul{margin:0;padding-left:22px;line-height:1.8}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:16px;min-height:140px;box-shadow:inset 0 1px 0 #fff}
+    .card h3{margin:0 0 8px;color:#2a557d;display:flex;align-items:center;gap:8px}
+    .card p{margin:0;color:var(--muted);line-height:1.65}
+    .icon{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:5px;
+      background:linear-gradient(180deg,#eef7ff,#dcecfb);border:1px solid #bfd5ea;color:#2f6fb3;font-size:14px;flex:0 0 26px}
+    .steps{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:16px 18px;box-shadow:inset 0 1px 0 #fff}
+    .steps ol,.steps ul{margin:0;padding-left:22px;line-height:1.85}
+    .steps li+li{margin-top:4px}
     code,pre{font-family:Consolas,"Courier New",monospace}
-    pre{margin:10px 0;padding:12px;background:#f7fafc;border:1px solid #d3deea;border-radius:4px;overflow:auto}
+    code{background:#eef4fa;padding:1px 5px;border:1px solid #d8e4f0;border-radius:3px}
+    pre{margin:10px 0;padding:12px 14px;background:#f7fafc;border:1px solid #d3deea;border-radius:4px;overflow:auto;line-height:1.6}
+    .cmd{display:flex;gap:10px;align-items:stretch;margin:10px 0;flex-wrap:wrap}
+    .cmd pre{margin:0;flex:1;min-width:220px}
+    .copy{padding:10px 12px;border:1px solid #7f97af;border-radius:4px;background:linear-gradient(180deg,#fbfdff,#dfeaf5);color:#18324a;cursor:pointer;font:inherit;box-shadow:inset 0 1px 0 #fff}
+    .copy:hover{background:linear-gradient(180deg,#fff,#eaf3fb)}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width:860px){.two{grid-template-columns:1fr}}
+    .whatsnew{background:linear-gradient(180deg,#f3faff,#e9f3fd);border:1px solid #bcd3ea;border-radius:6px;padding:16px 18px}
+    .whatsnew h3{margin:0 0 8px;color:#24527f;font-size:17px}
+    .whatsnew ul{margin:0;padding-left:20px;line-height:1.75;color:#35536d}
     .faq details{background:#fbfdff;border:1px solid #c4d3e2;border-radius:6px;padding:10px 14px;margin:10px 0}
     .faq summary{cursor:pointer;font-weight:600;color:#2a557d}
-    .faq p,.faq li{line-height:1.7;color:#334a5f}
-    .footer{padding:14px 18px;color:#567089;font-size:13px;border-top:1px solid var(--line2);background:#eef4fa}
-    .small{font-size:13px;color:var(--muted)}
+    .faq p,.faq li{line-height:1.75;color:#334a5f}
+    .muted{color:var(--muted)}
+    .footer{padding:14px 18px;color:#567089;font-size:13px;border-top:1px solid var(--line2);background:#eef4fa;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    .footer a{color:#2d649b;text-decoration:none}
+    .footer a:hover{text-decoration:underline}
+    .small{font-size:13px;color:var(--muted);line-height:1.6}
+    .dlbox{background:linear-gradient(180deg,#f7fbff,#edf4fb);border:1px solid #b9ccde;border-radius:6px;padding:16px}
+    .dlbox h3{margin:0 0 6px;color:#24527f}
+    .dlbox p{margin:0 0 12px;color:#4f6478;line-height:1.6;font-size:14px}
+    .dlrow{display:flex;gap:10px;flex-wrap:wrap}
+    .meta{margin-top:12px;padding-top:10px;border-top:1px solid #d3dfeb;font-size:12px;color:#5a6f84;line-height:1.7}
+    .meta b{color:#35536d}
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="wrap" id="top">
     <div class="window">
       <div class="titlebar">
         <img class="logo" src="assets/limg-icon.png" alt="LIMG">
@@ -75,14 +108,15 @@
       </div>
       <div class="toolbar">
         <a class="btn nav-active" href="#top">Главная</a>
-        <a class="btn" href="viewer.html">Онлайн-вьювер .limg</a>
-        <a class="btn" href="#install">Установка</a>
-        <a class="btn" href="#troubleshooting">Решение проблем</a>
+        <a class="btn" href="#install">Как установить</a>
+        <a class="btn" href="#features">Возможности</a>
+        <a class="btn" href="viewer.html">Онлайн-вьювер</a>
+        <a class="btn" href="#troubleshooting">Помощь</a>
         <span class="spacer"></span>
-        <a class="btn primary" href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">Скачать LIMGStudio.jar</a>
-        <a class="btn" href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">Скачать проект (ZIP)</a>
+        <a class="btn primary" href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">Скачать .jar</a>
         <a class="btn" href="https://github.com/Doinwor/LIMG-Studio">GitHub</a>
       </div>
+
       <div class="content">
         <div class="hero">
           <div>
@@ -90,72 +124,125 @@
               <img src="assets/limg-icon.png" alt="Логотип LIMG Studio">
               <div>
                 <h1>LIMG Studio</h1>
-                <div><span class="badge">Версия 3.4.3</span> <span class="badge green">Windows 7–11</span></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+                  <span class="badge">Версия 3.4.3</span>
+                  <span class="badge green">Windows 7–11</span>
+                  <span class="badge orange">32 / 64-bit</span>
+                </div>
               </div>
             </div>
             <p class="lead">
-              Свой формат <b>.limg</b>, в котором картинка весит <b>намного меньше</b>, чем обычно,
-              а качество остаётся плюс-минус нормальным. Изначально формат сделан именно для этого —
-              чтобы удобно хранить и передавать изображения без лишнего веса.
+              Свой формат <b>.limg</b>, в котором картинка весит <b>заметно меньше</b>, чем обычный PNG/JPG,
+              а качество остаётся хорошим для просмотра. Формат сделан для удобного хранения, отправки и быстрой работы с изображениями.
             </p>
-            <div class="note">
-              <b>Простыми словами:</b> берёте обычное фото → конвертируете в <code>.limg</code> → получаете маленький файл,
-              который можно открыть в LIMG Studio и при необходимости экспортировать обратно в PNG.
+            <div class="hero-actions">
+              <a class="btn primary" href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">Скачать проект (ZIP)</a>
+              <a class="btn blue" href="viewer.html">Открыть онлайн-вьювер</a>
+              <a class="btn" href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">Только LIMGStudio.jar</a>
             </div>
-            <p class="small">Работает на Windows 7–11 (32/64-bit). Для старых систем есть авто-установка Java 8.</p>
+            <div class="note">
+              <b>Как это работает:</b> выбрали обычное фото → конвертировали в <code>.limg</code> → получили маленький файл.
+              После конвертации программа сама предложит сохранить его на компьютер. Открыть можно в LIMG Studio или в онлайн-вьювере.
+            </div>
+            <div class="quick">
+              <div class="q"><div class="k">Цель формата</div><div class="v">Меньше размер файла при нормальном качестве</div></div>
+              <div class="q"><div class="k">Установка</div><div class="v">Через <code>install.cmd</code>, автономно</div></div>
+              <div class="q"><div class="k">Совместимость</div><div class="v">Win7–Win11, чтение .limg v1–v4</div></div>
+            </div>
           </div>
-          <div class="panel">
-            <h3>Что внутри (v3.4.3)</h3>
-            <ul>
-              <li><b>Формат .limg v4</b>: свой набор цветов для каждого блока и плотная упаковка — лучше качество при том же весе</li>
-              <li><b>Улучшенный кодировщик</b>: палитра подбирается по всем пикселям блока, прогрессивное уменьшение и умный подбор под целевой размер — чище картинка при том же или меньшем файле</li>
-              <li><b>Сразу после конвертации</b> программа предлагает сохранить готовый <code>.limg</code> на компьютер</li>
-              <li><b>Надёжный запуск (3.4.3)</b>: проверка полной встроенной Java 8 и автовосстановление при повреждении — картинки всегда открываются и отображаются</li>
-              <li><b>Профили качества</b>: «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес» + ручные настройки всех параметров</li>
-              <li>Чёткая edge-aware интерполяция: границы не размываются, старые файлы v1–v3 тоже выглядят лучше</li>
-              <li>Интерфейс в стиле Windows 7 Aero, навигация и визуальная <b>картотека</b> с миниатюрами и поиском</li>
-              <li>Конвертация JPG/PNG/BMP/WEBP в <code>.limg</code>, пакетный режим, перетаскивание файлов</li>
-              <li>Онлайн-вьювер понимает v1–v4; экспорт в PNG, мастер установки и привязка формата</li>
-              <li>Автономная установка через <code>install.cmd</code> и портативный запуск через <code>run.cmd</code></li>
-            </ul>
-          </div>
-        </div>
 
-        <div class="grid">
-          <div class="card">
-            <h3>Меньше вес</h3>
-            <p>Главная цель формата — уменьшить размер файла картинки, чтобы её легче было хранить, отправлять и держать в коллекции.</p>
-          </div>
-          <div class="card">
-            <h3>Нормальное качество</h3>
-            <p>Формат ориентирован на разумный баланс: файл маленький, а картинка остаётся визуально понятной и пригодной для просмотра.</p>
-          </div>
-          <div class="card">
-            <h3>Для старых Windows</h3>
-            <p>Проект рассчитан и на Windows 7 32-bit. Если Java нет, запуск/установка умеют подсказывать и подтягивать нужную Java 8 x86.</p>
-          </div>
-        </div>
-
-        <div class="section" id="install">
-          <h2>Как скачать и запустить</h2>
-          <div class="steps">
-            <ol>
-              <li>Скачайте <a href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">проект ZIP</a> (рекомендуется) или только <a href="https://github.com/Doinwor/LIMG-Studio/raw/main/LIMGStudio.jar">LIMGStudio.jar</a>.</li>
-              <li><b>Обязательно распакуйте ZIP в обычную папку на диске</b> (например, <code>C:\LIMG-Studio</code> или <code>D:\LIMG-Studio</code>).<br>
-                  <span style="color:#8a3b00"><b>Важно:</b> не запускайте программу прямо из ZIP-архива. Сначала извлеките файлы в папку на диске.</span></li>
-              <li>Для установки на компьютер запустите <code>install.cmd</code> — откроется мастер установки. Для портативного запуска используйте <code>run.cmd</code>.</li>
-              <li>Если Java не установлена, скрипт сам попробует скачать <b>32-bit Java 8</b> (Temurin JRE 8 x86), проверит SHA-256 и запустит установку/студию.</li>
-            </ol>
+          <div class="dlbox">
+            <h3>Быстрый старт</h3>
+            <p>Самый простой путь — скачать ZIP, распаковать в обычную папку и запустить установку.</p>
+            <div class="steps" style="padding:12px 14px">
+              <ol style="margin:0;padding-left:20px;line-height:1.8">
+                <li>Скачайте <a href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip"><b>проект ZIP</b></a>.</li>
+                <li>Распакуйте в папку, например <code>C:\LIMG-Studio</code>.</li>
+                <li>Запустите <code>install.cmd</code>.</li>
+              </ol>
+            </div>
+            <div class="cmd">
+              <pre id="cmd-install">install.cmd</pre>
+              <button class="copy" type="button" data-copy="install.cmd">Копировать</button>
+            </div>
+            <p class="small" style="margin:0">Для портативного запуска без установки используйте <code>run.cmd</code>. Не запускайте программу прямо из ZIP — сначала распакуйте.</p>
+            <div class="meta">
+              <b>Что сделает установщик:</b> скопирует программу в <code>%LOCALAPPDATA%\LIMGStudio</code>, при необходимости скачает/восстановит Java 8, создаст ярлык и привяжет <code>.limg</code> к LIMG Studio.
+            </div>
           </div>
         </div>
 
         <div class="section">
-          <h2>Как использовать: портативно или установить</h2>
-          <div class="steps">
+          <div class="whatsnew">
+            <h3>Новое в v3.4.3</h3>
             <ul>
-              <li><b>Полная установка на компьютер (рекомендуется):</b> запустите <code>install.cmd</code> из распакованной папки (или в студии: <b>«Установка и формат .LIMG»</b>). Мастер сам поставит программу в <code>%LOCALAPPDATA%\LIMGStudio</code> (без прав администратора), при необходимости скачает 32-bit Java 8, создаст ярлык в «Пуск», подключит иконку и откроет <code>.limg</code> двойным кликом. После установки исходную папку можно удалить — всё работает автономно.</li>
-              <li><b>Портативный вариант (без установки):</b> просто оставьте распакованную папку и запускайте <code>run.cmd</code>. Ничего в систему не записывается, удобно для флешки/переносной папки (но сама папка должна быть распакована, не внутри ZIP).</li>
+              <li><b>Исправлено открытие картинок</b> — если встроенная Java 8 была повреждена (ошибка <code>jvm.cfg</code>), программа теперь находит проблему, восстанавливает runtime и запускается нормально.</li>
+              <li><b>Формат .limg v4 стал чище</b> — палитра подбирается по всем пикселям блока, уменьшение и подбор размера работают аккуратнее, картинка выглядит лучше при том же/меньшем весе.</li>
+              <li><b>Удобное сохранение</b> — после конвертации LIMG Studio предлагает сразу сохранить готовый <code>.limg</code> на компьютер.</li>
             </ul>
+          </div>
+        </div>
+
+        <div class="section" id="features">
+          <h2>Что умеет LIMG Studio</h2>
+          <div class="grid">
+            <div class="card">
+              <h3><span class="icon">▣</span>Маленький размер</h3>
+              <p>Главная цель формата — уменьшить вес картинки, чтобы её проще хранить, отправлять и собирать в коллекции.</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon">✦</span>Хорошее качество</h3>
+              <p>Кодировщик подбирает палитру по блоку и ищет лучший вариант под нужный размер файла, чтобы картинка выглядела аккуратно.</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon">☷</span>Удобная картотека</h3>
+              <p>Есть навигация по папкам, миниатюры, поиск, сортировка и быстрый просмотр файлов <code>.limg</code>.</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon">⇄</span>Конвертация и экспорт</h3>
+              <p>JPG/PNG/BMP/WEBP → <code>.limg</code>, пакетный режим, перетаскивание файлов, экспорт обратно в PNG.</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon">⚙</span>Автономная установка</h3>
+              <p>Мастер установки работает через <code>install.cmd</code>, сам настраивает ярлык, формат <code>.limg</code> и Java 8 при необходимости.</p>
+            </div>
+            <div class="card">
+              <h3><span class="icon">☁</span>Онлайн-вьювер</h3>
+              <p>Файл <code>.limg</code> можно открыть прямо в браузере. Вьювер работает локально на странице — файл никуда не загружается.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="install">
+          <h2>Как скачать и установить</h2>
+          <div class="two">
+            <div class="steps">
+              <h3 style="margin:0 0 8px;color:#2a557d;font-size:16px">Установка на компьютер (рекомендуется)</h3>
+              <ol>
+                <li>Скачайте <a href="https://github.com/Doinwor/LIMG-Studio/archive/refs/heads/main.zip">проект ZIP</a>.</li>
+                <li><b>Распакуйте ZIP</b> в обычную папку (например, <code>C:\LIMG-Studio</code>).</li>
+                <li>Запустите <code>install.cmd</code>.</li>
+                <li>Готово — LIMG Studio появится в меню «Пуск», а файлы <code>.limg</code> будут открываться двойным кликом.</li>
+              </ol>
+              <div class="cmd">
+                <pre id="cmd-install2">install.cmd</pre>
+                <button class="copy" type="button" data-copy="install.cmd">Копировать</button>
+              </div>
+            </div>
+            <div class="steps">
+              <h3 style="margin:0 0 8px;color:#2a557d;font-size:16px">Портативный запуск (без установки)</h3>
+              <ul>
+                <li>Распакуйте проект в папку или на флешку.</li>
+                <li>Запускайте <code>run.cmd</code>.</li>
+                <li>Ничего в систему не записывается.</li>
+                <li>Если Java нет, скрипт сам скачает/подготовит 32-bit Java 8.</li>
+              </ul>
+              <div class="cmd">
+                <pre id="cmd-run">run.cmd</pre>
+                <button class="copy" type="button" data-copy="run.cmd">Копировать</button>
+              </div>
+              <p class="small" style="margin:10px 0 0"><b style="color:#8a3b00">Важно:</b> не запускайте программу прямо из ZIP-архива. Сначала извлеките файлы.</p>
+            </div>
           </div>
         </div>
 
@@ -169,7 +256,6 @@
             </ul>
           </div>
         </div>
-
         <div class="section" id="troubleshooting">
           <h2>Решение проблем</h2>
           <div class="faq">
@@ -179,16 +265,25 @@
               <p>Если авто-загрузка не сработала (частая проблема на старой Win7 без TLS/обновлений):</p>
               <ol>
                 <li>Скачайте <b>Temurin JRE 8 x86 (32-bit, ZIP)</b> — файл <code>OpenJDK8U-jre_x86-32_windows_hotspot_8u472b08.zip</code>.</li>
-                <li>Положите его как <code>E:\LIMG-Studio\runtime\jre8-download.zip</code> (или в папку вашей установки, путь <code>runtime\jre8-download.zip</code>).</li>
-                <li>Запустите <code>run.cmd</code> снова — он проверит SHA-256 и распакует автоматически.</li>
+                <li>Положите его как <code>runtime\jre8-download.zip</code> в папку установки/проекта.</li>
+                <li>Запустите <code>run.cmd</code> или <code>install.cmd</code> снова — он проверит SHA-256 и распакует автоматически.</li>
               </ol>
               <p><b>Ручная распаковка:</b> распакуйте zip в <code>runtime\</code>, переименуйте папку <code>jdk8u472-b08-jre</code> в <code>jre8</code>. Должно получиться <code>runtime\jre8\bin\javaw.exe</code>.</p>
             </details>
 
             <details>
+              <summary>Картинка .limg не открывается / ошибка "could not open ... jvm.cfg"</summary>
+              <p>Это значит, что встроенная Java повреждена (обычно обрыв загрузки/распаковки). В версии 3.4.3 это исправляется автоматически.</p>
+              <ol>
+                <li>Запустите <code>install.cmd</code> из распакованной папки проекта — он проверит Java, удалит повреждённый runtime и восстановит рабочий.</li>
+                <li>Если интернета нет — положите проверенный архив <code>jre8-download.zip</code> в папку установки и запустите <code>install.cmd</code> снова.</li>
+                <li>После этого откройте <code>.limg</code> двойным кликом.</li>
+              </ol>
+            </details>
+
+            <details>
               <summary>Загрузка Java зависла / бесконечно "wait"</summary>
-              <p>Новая версия скрипта показывает прогресс и этапы (certutil/bitsadmin/PowerShell/распаковка). Если у вас старая версия скрипта — обновите <code>tools\ensure-java.vbs</code> и <code>run.cmd</code> из репозитория.</p>
-              <p>Если зависло на распаковке Windows Shell: закройте окно, удалите битую папку <code>runtime\jre8</code>, оставьте скачанный <code>jre8-download.zip</code> и запустите <code>run.cmd</code> снова. Или распакуйте вручную (см. пункт выше).</p>
+              <p>Скрипт показывает прогресс и этапы (certutil/bitsadmin/PowerShell/распаковка). Если зависло на распаковке: закройте окно, удалите битую папку <code>runtime\jre8</code>, оставьте скачанный <code>jre8-download.zip</code> и запустите <code>run.cmd</code> снова. Или распакуйте вручную (см. пункт выше).</p>
             </details>
 
             <details>
@@ -197,22 +292,15 @@
             </details>
 
             <details>
-              <summary>Windows 7: Java падает с ошибкой EXCEPTION_ACCESS_VIOLATION (ntdll.dll / t2k.dll, hs_err_pid...)</summary>
-              <p>Это краш самой Java-машины, а не ошибка LIMG Studio. В логах типа <code>hs_err_pid*.log</code> видно <code>Java HotSpot ... Oracle JRE 8u...</code> и модуль <code>t2k.dll</code> (шрифтовой движок Oracle Java). На некоторых Win7 32-bit это приводит к падению.</p>
-              <p><b>Решение:</b> использовать Temurin (OpenJDK) JRE 8 x86, а не системную Oracle Java.</p>
-              <ol>
-                <li>Скачайте ZIP <code>OpenJDK8U-jre_x86-32_windows_hotspot_8u472b08.zip</code> (Temurin 8, Windows x86, JRE).</li>
-                <li>Распакуйте в <code>runtime\</code> и переименуйте папку в <code>jre8</code>, чтобы получилось <code>runtime\jre8\bin\java.exe</code>.</li>
-                <li>Запустите <code>run.cmd</code> — он первым делом использует <code>runtime\jre8</code> и покажет строку <code>Using Java: ...</code>.</li>
-              </ol>
-              <p>Начиная с v3.1.2 на Windows 7 <code>run.cmd</code>/установленный лаунчер сами пытаются скачать и использовать рекомендованную Temurin JRE 8 в <code>runtime\jre8</code> перед запуском проблемной системной Java.</p>
+              <summary>Windows 7: Java падает с ошибкой EXCEPTION_ACCESS_VIOLATION (ntdll.dll / t2k.dll)</summary>
+              <p>Это краш самой Java-машины, а не ошибка LIMG Studio. Часто встречается на старых системных Oracle JRE 8uXXX.</p>
+              <p><b>Решение:</b> использовать Temurin (OpenJDK) JRE 8 x86. Запустите <code>install.cmd</code> или положите архив <code>runtime\jre8-download.zip</code> и запустите <code>run.cmd</code> — будет установлен совместимый runtime в <code>runtime\jre8</code>.</p>
             </details>
 
             <details>
               <summary>Двойной клик по .limg не открывает LIMG Studio</summary>
               <p>Запустите <code>install.cmd</code> (или откройте LIMG Studio и нажмите <b>«Установка и формат .LIMG»</b>). Мастер пропишет ассоциацию в HKCU (без прав администратора) и уберёт устаревшие записи.</p>
               <p>На Windows 8/10/11 Windows может не дать перехватить ассоциацию автоматически (защита UserChoice). Тогда вручную: ПКМ по файлу <code>.limg</code> → <b>Открыть с помощью</b> → выбрать LIMG Studio → <b>Всегда</b>.</p>
-              <p>После этого нажмите F5 в Проводнике для обновления иконок.</p>
             </details>
 
             <details>
@@ -222,7 +310,7 @@
 
             <details>
               <summary>Ошибка "Недостаточно памяти" на 32-bit системе</summary>
-              <p>32-bit Java имеет меньший лимит памяти. Закройте другие программы, попробуйте картинку меньшего размера. Встроенное превью ограничено по размеру, но исходная конвертация всё равно может требовать память. Экспорт PNG в полном разрешении тоже потребляет память на время рендера.</p>
+              <p>32-bit Java имеет меньший лимит памяти. Закройте другие программы, попробуйте картинку меньшего размера. Встроенное превью ограничено по размеру, но исходная конвертация всё равно может требовать память.</p>
             </details>
 
             <details>
@@ -280,42 +368,27 @@
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.4.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-30</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Новый формат <code>.limg v4</code>: локальные палитры по блокам + плотно упакованные индексы + edge-aware рендеринг в пространстве цветов (вместо интерполяции индексов). Профили качества «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес» и ручная настройка всех параметров. Полная обратная совместимость с v1–v3 в программе и онлайн-вьювере.</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Новый формат <code>.limg v4</code>: локальные палитры по блокам + плотно упакованные индексы + edge-aware рендеринг. Профили качества «Идеальное / Норм / Меньше / Ультра сжатие / Минимальный вес». Полная обратная совместимость с v1–v3.</td>
                 </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.3.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-30</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Большое обновление интерфейса в стиле Windows 7 Aero: логотип, постоянная навигация, визуальная картотека с миниатюрами/папками/поиском/сортировкой/панелью файла, пресеты конвертера, сравнение с оригиналом, перетаскивание файлов и папок, улучшенный вьювер и статусная строка. Исправления кнопок в шапке и совместимости с Java 8.</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Большое обновление интерфейса в стиле Windows 7 Aero: логотип, постоянная навигация, визуальная картотека, сравнение с оригиналом, перетаскивание файлов и папок, улучшенный вьювер.</td>
                 </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.2.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Вьювер: выбор «один файл» или «картотека» (папка/флешка) с просмотром всех .limg. Конвертер: пакетная конвертация нескольких изображений сразу в выбранную папку.</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Картотека папки/флешки во вьювере и пакетная конвертация.</td>
                 </tr>
                 <tr>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.3</b></td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.x</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">В верхней панели добавлены логотип и название LIMG Studio. Релиз для проверки автообновления.</td>
-                </tr>
-                <tr>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.2</b></td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">На Windows 7 автоматически предпочитается/скачивается совместимая Temurin JRE 8 (обход крэшей Oracle JRE/t2k.dll). Улучшен лаунчер и диагностика.</td>
-                </tr>
-                <tr>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.1</b></td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">run.cmd показывает выбранную Java, уточнены инструкции по проблемам Java на Windows 7 (краш системной Oracle JRE), мелкие улучшения совместимости.</td>
-                </tr>
-                <tr>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.1.0</b></td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026-12-29</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Автообновление через GitHub, показ версии в окне, пункт «Проверить обновления», перезапуск после обновления с повторным открытием файла.</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Автообновление, проверка обновлений вручную, исправления запуска на Windows 7 / Oracle JRE, Temurin JRE 8 runtime.</td>
                 </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>3.0</b></td>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">2026</td>
-                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Мастер установки, авто-загрузка 32-bit Java 8 для Windows 7, привязка формата .limg, портативный запуск, исправления совместимости Win7–Win11 (32/64-bit).</td>
+                  <td style="padding:10px 12px;border-bottom:1px solid #dde7f1">Мастер установки, авто-загрузка 32-bit Java 8, привязка формата .limg, портативный запуск.</td>
                 </tr>
                 <tr>
                   <td style="padding:10px 12px;border-bottom:1px solid #dde7f1"><b>2.0</b></td>
@@ -325,7 +398,7 @@
                 <tr>
                   <td style="padding:10px 12px"><b>1.0</b></td>
                   <td style="padding:10px 12px">2026</td>
-                  <td style="padding:10px 12px">Первая версия: конвертация в .limg, просмотр, экспорт PNG. Идея — картинки меньше по размеру при нормальном качестве.</td>
+                  <td style="padding:10px 12px">Первая версия: конвертация в .limg, просмотр, экспорт PNG.</td>
                 </tr>
               </tbody>
             </table>
@@ -339,15 +412,44 @@
             <pre>build.cmd</pre>
             <p>Запуск:</p>
             <pre>run.cmd</pre>
-            <p>Репозиторий открыт — можно дорабатывать формат, UI, установщик и совместимость.</p>
+            <p style="margin-bottom:0">Репозиторий открыт — можно дорабатывать формат, UI, установщик и совместимость.</p>
           </div>
         </div>
       </div>
+
       <div class="footer">
-        LIMG Studio v3.4.3 / .limg — формат для картинок меньшего размера при нормальном качестве.
-        <span style="float:right">Windows 7–11 • 32/64-bit</span>
+        <div>LIMG Studio v3.4.3 / .limg — компактный формат картинок. <span class="muted">Windows 7–11 • 32/64-bit</span></div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap">
+          <a href="https://github.com/Doinwor/LIMG-Studio">GitHub</a>
+          <a href="https://github.com/Doinwor/LIMG-Studio/releases/latest">Релизы</a>
+          <a href="viewer.html">Онлайн-вьювер</a>
+          <a href="#top">Наверх ↑</a>
+        </div>
       </div>
     </div>
   </div>
+
+  <script>
+    (function () {
+      var btns = document.querySelectorAll('[data-copy]');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].addEventListener('click', function () {
+          var text = this.getAttribute('data-copy');
+          var self = this;
+          function done() { self.textContent = 'Скопировано'; setTimeout(function(){ self.textContent = 'Копировать'; }, 1200); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(text, done); });
+          } else { fallback(text, done); }
+        });
+      }
+      function fallback(text, done) {
+        var t = document.createElement('textarea');
+        t.value = text; t.style.position = 'fixed'; t.style.left = '-9999px';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); done(); } catch (e) {}
+        document.body.removeChild(t);
+      }
+    })();
+  </script>
 </body>
 </html>
